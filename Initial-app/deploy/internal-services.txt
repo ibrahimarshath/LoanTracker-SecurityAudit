@@ -1,0 +1,4 @@
+Internal service settings (initial baseline)
+SYNTHETIC TEST VALUE - not a real credential. Matches only the custom TruffleHog detector.
+
+LOANAPP_INTERNAL_TOKEN=LOANAPP_TOKEN_a1B2c3D4e5F6g7H8i9J0

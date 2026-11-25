@@ -1,0 +1,14 @@
+{
+  "name": "loan-tracker-security-audit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Helper scripts to install and run the initial and final apps",
+  "scripts": {
+    "install:all": "npm --prefix Initial-app/backend install && npm --prefix Initial-app/frontend install && npm --prefix Final-app/backend install && npm --prefix Final-app/frontend install",
+    "initial:backend": "npm --prefix Initial-app/backend run dev",
+    "initial:frontend": "npm --prefix Initial-app/frontend run dev",
+    "final:backend": "npm --prefix Final-app/backend run dev",
+    "final:frontend": "npm --prefix Final-app/frontend run dev",
+    "final:serve": "npm --prefix Final-app/frontend run serve"
+  }
+}

@@ -1,0 +1,13 @@
+rules:
+  - id: stack-trace-in-error-response
+    languages:
+      - javascript
+      - typescript
+    severity: WARNING
+    message: >
+      Error details (stack trace) are returned to the client.
+      Return a generic message and log details on the server only.
+    metadata:
+      owasp: "A05:2021 - Security Misconfiguration"
+    pattern: |
+      $RES.status(...).json({..., stack: $ERR.stack, ...})

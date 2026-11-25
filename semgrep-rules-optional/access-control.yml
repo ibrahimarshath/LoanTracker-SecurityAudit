@@ -1,0 +1,16 @@
+rules:
+  - id: record-lookup-by-id-without-owner-check
+    languages:
+      - javascript
+      - typescript
+    severity: WARNING
+    message: >
+      Record is looked up, updated or deleted using only the id from the URL.
+      Add an ownership condition (for example createdBy: req.user.id)
+      so users cannot access other users' records.
+    metadata:
+      owasp: "A01:2021 - Broken Access Control"
+    pattern-either:
+      - pattern: $MODEL.findById(req.params.id)
+      - pattern: $MODEL.findByIdAndUpdate(req.params.id, ...)
+      - pattern: $MODEL.findByIdAndDelete(req.params.id)

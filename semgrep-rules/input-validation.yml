@@ -1,0 +1,13 @@
+rules:
+  - id: direct-request-body-in-create
+    languages:
+      - javascript
+      - typescript
+    severity: WARNING
+    message: >
+      Request body is passed directly to a database create call.
+      Validate and allowlist request fields before creating a record
+      (mass assignment risk).
+    metadata:
+      owasp: "A04:2021 - Insecure Design"
+    pattern: $MODEL.create(req.body)

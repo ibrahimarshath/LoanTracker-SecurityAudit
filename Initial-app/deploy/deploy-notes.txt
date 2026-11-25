@@ -1,0 +1,5 @@
+Deployment notes (initial baseline)
+SYNTHETIC TEST VALUES - not real credentials. Planted for the secret-detection exercise.
+
+GITHUB_TOKEN=ghp_aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5
+DB_URL=mongodb+srv://loanadmin:Fakepass12345@cluster0.fakehost.mongodb.net/loan_tracker

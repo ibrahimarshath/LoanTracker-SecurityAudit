@@ -1,0 +1,13 @@
+# Custom TruffleHog detectors (the "with rules" scan).
+# Run with: --config trufflehog-rules/custom-detector.yml
+detectors:
+  - name: FakeClassroomSecret
+    keywords:
+      - FAKE_CLASSROOM_SECRET
+    regex:
+      secret: '(FAKE_CLASSROOM_SECRET[A-Za-z0-9_]*)'
+  - name: LoanTrackerInternalToken
+    keywords:
+      - LOANAPP_TOKEN_
+    regex:
+      token: '(LOANAPP_TOKEN_[A-Za-z0-9]{16,})'

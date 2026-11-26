@@ -1,0 +1,284 @@
+{
+    "version": "1.186.0",
+    "results": [
+        {
+            "check_id": "javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret",
+            "path": "Initial-app/backend/middleware/auth.js",
+            "start": {
+                "line": 8,
+                "col": 56,
+                "offset": 284
+            },
+            "end": {
+                "line": 8,
+                "col": 65,
+                "offset": 293
+            },
+            "extra": {
+                "message": "A hard-coded credential was detected. It is not recommended to store credentials in source-code, as this risks secrets being leaked and used by either an internal or external malicious adversary. It is recommended to use environment variables to securely provide credentials or retrieve credentials from a secure vault or HSM (Hardware Security Module).",
+                "metadata": {
+                    "cwe": [
+                        "CWE-798: Use of Hard-coded Credentials"
+                    ],
+                    "references": [
+                        "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+                    ],
+                    "owasp": [
+                        "A07:2021 - Identification and Authentication Failures",
+                        "A07:2025 - Authentication Failures"
+                    ],
+                    "asvs": {
+                        "control_id": "3.5.2 Static API keys or secret",
+                        "control_url": "https://github.com/OWASP/ASVS/blob/master/4.0/en/0x12-V3-Session-management.md#v35-token-based-session-management",
+                        "section": "V3: Session Management Verification Requirements",
+                        "version": "4"
+                    },
+                    "category": "security",
+                    "technology": [
+                        "jwt",
+                        "javascript",
+                        "secrets"
+                    ],
+                    "cwe2022-top25": true,
+                    "cwe2021-top25": true,
+                    "subcategory": [
+                        "vuln"
+                    ],
+                    "likelihood": "HIGH",
+                    "impact": "MEDIUM",
+                    "confidence": "HIGH",
+                    "license": "Semgrep Rules License v1.0. For more details, visit semgrep.dev/legal/rules-license",
+                    "vulnerability_class": [
+                        "Hard-coded Secrets"
+                    ],
+                    "source": "https://semgrep.dev/r/javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret",
+                    "shortlink": "https://sg.run/4xN9"
+                },
+                "severity": "WARNING",
+                "fingerprint": "requires login",
+                "lines": "requires login",
+                "validation_state": "NO_VALIDATOR",
+                "engine_kind": "OSS"
+            }
+        },
+        {
+            "check_id": "javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret",
+            "path": "Initial-app/backend/middleware/auth.js",
+            "start": {
+                "line": 22,
+                "col": 39,
+                "offset": 620
+            },
+            "end": {
+                "line": 22,
+                "col": 48,
+                "offset": 629
+            },
+            "extra": {
+                "message": "A hard-coded credential was detected. It is not recommended to store credentials in source-code, as this risks secrets being leaked and used by either an internal or external malicious adversary. It is recommended to use environment variables to securely provide credentials or retrieve credentials from a secure vault or HSM (Hardware Security Module).",
+                "metadata": {
+                    "cwe": [
+                        "CWE-798: Use of Hard-coded Credentials"
+                    ],
+                    "references": [
+                        "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+                    ],
+                    "owasp": [
+                        "A07:2021 - Identification and Authentication Failures",
+                        "A07:2025 - Authentication Failures"
+                    ],
+                    "asvs": {
+                        "control_id": "3.5.2 Static API keys or secret",
+                        "control_url": "https://github.com/OWASP/ASVS/blob/master/4.0/en/0x12-V3-Session-management.md#v35-token-based-session-management",
+                        "section": "V3: Session Management Verification Requirements",
+                        "version": "4"
+                    },
+                    "category": "security",
+                    "technology": [
+                        "jwt",
+                        "javascript",
+                        "secrets"
+                    ],
+                    "cwe2022-top25": true,
+                    "cwe2021-top25": true,
+                    "subcategory": [
+                        "vuln"
+                    ],
+                    "likelihood": "HIGH",
+                    "impact": "MEDIUM",
+                    "confidence": "HIGH",
+                    "license": "Semgrep Rules License v1.0. For more details, visit semgrep.dev/legal/rules-license",
+                    "vulnerability_class": [
+                        "Hard-coded Secrets"
+                    ],
+                    "source": "https://semgrep.dev/r/javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret",
+                    "shortlink": "https://sg.run/4xN9"
+                },
+                "severity": "WARNING",
+                "fingerprint": "requires login",
+                "lines": "requires login",
+                "validation_state": "NO_VALIDATOR",
+                "engine_kind": "OSS"
+            }
+        }
+    ],
+    "errors": [],
+    "paths": {
+        "scanned": [
+            "Initial-app/backend/.env.example",
+            "Initial-app/backend/config/db.js",
+            "Initial-app/backend/middleware/auth.js",
+            "Initial-app/backend/middleware/errorHandler.js",
+            "Initial-app/backend/models/LoanApplication.js",
+            "Initial-app/backend/models/User.js",
+            "Initial-app/backend/package-lock.json",
+            "Initial-app/backend/package.json",
+            "Initial-app/backend/routes/auth.js",
+            "Initial-app/backend/routes/loans.js",
+            "Initial-app/backend/server.js",
+            "Initial-app/frontend/index.html",
+            "Initial-app/frontend/package-lock.json",
+            "Initial-app/frontend/package.json",
+            "Initial-app/frontend/src/App.jsx",
+            "Initial-app/frontend/src/api.js",
+            "Initial-app/frontend/src/main.jsx",
+            "Initial-app/frontend/src/pages/Dashboard.jsx",
+            "Initial-app/frontend/src/pages/Login.jsx",
+            "Initial-app/frontend/src/pages/Register.jsx",
+            "Initial-app/frontend/src/styles.css",
+            "Initial-app/frontend/vite.config.js"
+        ]
+    },
+    "time": {
+        "rules": [],
+        "rules_parse_time": 2.813894033432007,
+        "profiling_times": {
+            "config_time": 4.487495183944702,
+            "core_time": 175.52120423316956,
+            "ignores_time": 0.0015392303466796875,
+            "total_time": 180.16735935211182
+        },
+        "parsing_time": {
+            "total_time": 2.0166776180267334,
+            "per_file_time": {
+                "mean": 0.022161292505788282,
+                "std_dev": 0.003297850532751454
+            },
+            "very_slow_stats": {
+                "time_ratio": 0.0,
+                "count_ratio": 0.0
+            },
+            "very_slow_files": []
+        },
+        "scanning_time": {
+            "total_time": 6.7345898151397705,
+            "per_file_time": {
+                "mean": 0.1052279658615589,
+                "std_dev": 0.023762032985571762
+            },
+            "very_slow_stats": {
+                "time_ratio": 0.0,
+                "count_ratio": 0.0
+            },
+            "very_slow_files": []
+        },
+        "matching_time": {
+            "total_time": 1.4507691860198975,
+            "per_file_and_rule_time": {
+                "mean": 0.015942518527691185,
+                "std_dev": 0.0010075291993754888
+            },
+            "very_slow_stats": {
+                "time_ratio": 0.3806469287343711,
+                "count_ratio": 0.04395604395604396
+            },
+            "very_slow_rules_on_files": [
+                {
+                    "fpath": "Initial-app/frontend/src/pages/Login.jsx",
+                    "rule_id": "javascript.express.security.injection.raw-html-format.raw-html-format",
+                    "time": 0.1308910846710205
+                },
+                {
+                    "fpath": "Initial-app/frontend/src/pages/Register.jsx",
+                    "rule_id": "javascript.express.security.injection.raw-html-format.raw-html-format",
+                    "time": 0.13543701171875
+                },
+                {
+                    "fpath": "Initial-app/backend/routes/auth.js",
+                    "rule_id": "javascript.express.security.injection.raw-html-format.raw-html-format",
+                    "time": 0.14270782470703125
+                },
+                {
+                    "fpath": "Initial-app/backend/routes/loans.js",
+                    "rule_id": "javascript.express.security.injection.raw-html-format.raw-html-format",
+                    "time": 0.14319491386413574
+                }
+            ]
+        },
+        "tainting_time": {
+            "total_time": 0.6271846294403076,
+            "per_def_and_rule_time": {
+                "mean": 0.004861896352250447,
+                "std_dev": 0.00012579819849612217
+            },
+            "very_slow_stats": {
+                "time_ratio": 0.28756904785708826,
+                "count_ratio": 0.023255813953488372
+            },
+            "very_slow_rules_on_defs": [
+                {
+                    "fpath": "Initial-app/backend/routes/auth.js",
+                    "fline": 1,
+                    "rule_id": "javascript.express.security.injection.raw-html-format.raw-html-format",
+                    "time": 0.05183887481689453
+                },
+                {
+                    "fpath": "Initial-app/frontend/src/pages/Dashboard.jsx",
+                    "fline": 7,
+                    "rule_id": "javascript.express.security.x-frame-options-misconfiguration.x-frame-options-misconfiguration",
+                    "time": 0.05712008476257324
+                },
+                {
+                    "fpath": "Initial-app/frontend/src/pages/Dashboard.jsx",
+                    "fline": 7,
+                    "rule_id": "javascript.express.security.require-request.require-request",
+                    "time": 0.07139992713928223
+                }
+            ]
+        },
+        "fixpoint_timeouts": [
+            {
+                "error_type": "Fixpoint timeout",
+                "severity": "warn",
+                "message": "Fixpoint timeout while performing taint analysis at Initial-app/frontend/src/pages/Dashboard.jsx:7:24 [rules: 1, first: javascript.express.security.x-frame-options-misconfiguration.x-frame-options-misconfiguration]",
+                "location": {
+                    "path": "Initial-app/frontend/src/pages/Dashboard.jsx",
+                    "start": {
+                        "line": 7,
+                        "col": 25,
+                        "offset": 253
+                    },
+                    "end": {
+                        "line": 7,
+                        "col": 34,
+                        "offset": 262
+                    }
+                }
+            }
+        ],
+        "prefiltering": {
+            "project_level_time": 0.0,
+            "file_level_time": 0.0,
+            "rules_with_project_prefilters_ratio": 0.0,
+            "rules_with_file_prefilters_ratio": 0.9871526740364506,
+            "rules_selected_ratio": 0.02957872721840454,
+            "rules_matched_ratio": 0.02957872721840454
+        },
+        "targets": [],
+        "total_bytes": 0,
+        "max_memory_bytes": 908970688
+    },
+    "engine_requested": "OSS",
+    "skipped_rules": [],
+    "profiling_results": []
+}

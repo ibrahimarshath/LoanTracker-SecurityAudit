@@ -16,7 +16,7 @@ if (!process.env.JWT_SECRET) {
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5174" }));
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5174", credentials: true }));
 app.use(express.json({ limit: "10kb" }));
 
 app.get("/api/health", (req, res) => {

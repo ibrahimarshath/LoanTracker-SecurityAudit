@@ -1,33 +1,39 @@
 const BASE_URL = "http://localhost:5001/api";
 
-export function getToken() {
-  return localStorage.getItem("token");
-}
+// Keep only non-sensitive display metadata in memory (JWT lives in an HttpOnly cookie).
+let currentUser = null;
 
-export function saveSession(token, user) {
-  localStorage.setItem("token", token);
-  localStorage.setItem("user", JSON.stringify(user));
+export function setUser(user) {
+  currentUser = user || null;
 }
 
 export function clearSession() {
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
+  currentUser = null;
 }
 
 export function getUser() {
+  return currentUser;
+}
+
+export async function fetchSession() {
   try {
-    return JSON.parse(localStorage.getItem("user"));
+    const data = await api("/auth/me");
+    currentUser = data.user || null;
+    return currentUser;
   } catch {
+    currentUser = null;
     return null;
   }
 }
 
 export async function api(path, options = {}) {
-  const headers = { "Content-Type": "application/json" };
-  const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const headers = { "Content-Type": "application/json", ...options.headers };
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  const res = await fetch(`${BASE_URL}${path}`, {
+    ...options,
+    credentials: "include",
+    headers
+  });
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {

@@ -16,11 +16,25 @@ export function signToken(user) {
   });
 }
 
+function extractCookie(req, name) {
+  const raw = req.headers.cookie;
+  if (!raw) return null;
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}
+
 export function requireAuth(req, res, next) {
   const header = req.headers.authorization || "";
-  const [scheme, token] = header.split(" ");
+  const [scheme, bearerToken] = header.split(" ");
+  const token = (scheme === "Bearer" && bearerToken) ? bearerToken : extractCookie(req, "token");
 
-  if (scheme !== "Bearer" || !token) {
+  if (!token) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 

@@ -1,0 +1,121 @@
+{
+    "SourceMetadata": {
+        "Data": {
+            "Filesystem": {
+                "file": "Initial-app/backend/middleware/auth.js",
+                "line": 5
+            }
+        }
+    },
+    "SourceID": 1,
+    "SourceType": 15,
+    "SourceName": "trufflehog - filesystem",
+    "DetectorType": 904,
+    "DetectorName": "CustomRegex",
+    "DetectorDescription": "This is a user-defined detector with no description provided.",
+    "DecoderName": "PLAIN",
+    "Verified": false,
+    "VerificationFromCache": false,
+    "Raw": "FAKE_CLASSROOM_SECRET",
+    "RawV2": "",
+    "Redacted": "",
+    "ExtraData": {
+        "name": "FakeClassroomSecret"
+    },
+    "StructuredData": null,
+    "SecretParts": {
+        "secret": "FAKE_CLASSROOM_SECRET"
+    }
+}
+{
+    "SourceMetadata": {
+        "Data": {
+            "Filesystem": {
+                "file": "Initial-app/deploy/internal-services.txt",
+                "line": 4
+            }
+        }
+    },
+    "SourceID": 1,
+    "SourceType": 15,
+    "SourceName": "trufflehog - filesystem",
+    "DetectorType": 904,
+    "DetectorName": "CustomRegex",
+    "DetectorDescription": "This is a user-defined detector with no description provided.",
+    "DecoderName": "PLAIN",
+    "Verified": false,
+    "VerificationFromCache": false,
+    "Raw": "LOANAPP_TOKEN_a1B2c3D4e5F6g7H8i9J0",
+    "RawV2": "",
+    "Redacted": "",
+    "ExtraData": {
+        "name": "LoanTrackerInternalToken"
+    },
+    "StructuredData": null,
+    "SecretParts": {
+        "token": "LOANAPP_TOKEN_a1B2c3D4e5F6g7H8i9J0"
+    }
+}
+{
+    "SourceMetadata": {
+        "Data": {
+            "Filesystem": {
+                "file": "Initial-app/deploy/deploy-notes.txt",
+                "line": 4
+            }
+        }
+    },
+    "SourceID": 1,
+    "SourceType": 15,
+    "SourceName": "trufflehog - filesystem",
+    "DetectorType": 8,
+    "DetectorName": "Github",
+    "DetectorDescription": "GitHub is a platform for version control and collaboration. Personal access tokens (PATs) can be used to access and modify repositories and other resources.",
+    "DecoderName": "PLAIN",
+    "Verified": false,
+    "VerificationFromCache": false,
+    "Raw": "ghp_aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5",
+    "RawV2": "",
+    "Redacted": "",
+    "ExtraData": {
+        "rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
+        "token_type": "Personal Access Token (classic)",
+        "version": "2"
+    },
+    "StructuredData": null,
+    "SecretParts": {
+        "key": "ghp_aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5"
+    }
+}
+{
+    "SourceMetadata": {
+        "Data": {
+            "Filesystem": {
+                "file": "Initial-app/deploy/deploy-notes.txt",
+                "line": 5
+            }
+        }
+    },
+    "SourceID": 1,
+    "SourceType": 15,
+    "SourceName": "trufflehog - filesystem",
+    "DetectorType": 895,
+    "DetectorName": "MongoDB",
+    "DetectorDescription": "MongoDB is a NoSQL database that uses a document-oriented data model. MongoDB credentials can be used to access and manipulate the database.",
+    "DecoderName": "PLAIN",
+    "Verified": false,
+    "VerificationFromCache": false,
+    "Raw": "mongodb+srv://loanadmin:Fakepass12345@cluster0.fakehost.mongodb.net/loan_tracker",
+    "RawV2": "",
+    "Redacted": "",
+    "ExtraData": {
+        "database": "loan_tracker",
+        "host": "cluster0.fakehost.mongodb.net",
+        "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+        "username": "loanadmin"
+    },
+    "StructuredData": null,
+    "SecretParts": {
+        "key": "mongodb+srv://loanadmin:Fakepass12345@cluster0.fakehost.mongodb.net/loan_tracker"
+    }
+}

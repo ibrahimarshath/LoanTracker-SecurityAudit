@@ -7,6 +7,14 @@ import { isNonEmptyString, isValidEmail } from "../middleware/validate.js";
 
 const router = express.Router();
 
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: "strict",
+  secure: true,
+  path: "/",
+  maxAge: 60 * 60 * 1000
+};
+
 // Slow down brute-force attempts on register/login
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -73,17 +81,37 @@ router.post("/login", authLimiter, async (req, res, next) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
+    const token = signToken(user);
+    res.cookie("token", token, COOKIE_OPTIONS);
     res.json({
-      token: signToken(user),
-      user: { id: user._id, name: user.name, email: user.email }
+      user: { id: user._id, name: user.name }
     });
   } catch (err) {
     next(err);
   }
 });
 
-// POST /api/auth/logout  (client discards the token)
-router.post("/logout", requireAuth, (req, res) => {
+// GET /api/auth/me - restore session from HttpOnly cookie
+router.get("/me", requireAuth, async (req, res, next) => {
+  try {
+    const user = await User.findOne({ _id: req.user.id }).select("name");
+    if (!user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    res.json({ user: { id: user._id, name: user.name } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/auth/logout
+router.post("/logout", (req, res) => {
+  res.clearCookie("token", {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: true,
+    path: "/"
+  });
   res.json({ message: "Logged out" });
 });
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, saveSession } from "../api.js";
+import { api, setUser } from "../api.js";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -14,7 +14,7 @@ export default function Login() {
     setError("");
     try {
       const data = await api("/auth/login", { method: "POST", body: JSON.stringify(form) });
-      saveSession(data.token, data.user);
+      setUser(data.user);
       navigate("/");
     } catch (err) {
       setError(err.message);

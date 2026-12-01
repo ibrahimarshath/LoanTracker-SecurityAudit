@@ -1,5 +1,7 @@
 # Loan Tracker Security Audit
 
+[![MERN DevSecOps Security Pipeline](https://github.com/ibrahimarshath/LoanTracker-SecurityAudit/actions/workflows/security.yml/badge.svg)](https://github.com/ibrahimarshath/LoanTracker-SecurityAudit/actions/workflows/security.yml)
+
 Two versions of the same MERN loan application:
 
 - **Initial-app** - baseline with planted weaknesses (ports 5000 / 5173)
@@ -99,3 +101,83 @@ reports/
 │   └── trufflehog-builtin/  trufflehog-custom/
 └── after/    (Final-app results, same layout)
 ```
+
+## 5. GitHub Actions DevSecOps Security Pipeline
+
+The repository includes an automated CI security pipeline in `.github/workflows/security.yml` using least-privilege permissions (`contents: read`).
+
+### Pipeline Architecture
+```text
+Push / PR to main / workflow_dispatch
+                 |
+                 v
+        GitHub Actions CI
+                 |
+   +-------------+-------------+
+   |             |             |
+   v             v             v
+Semgrep     TruffleHog     OWASP ZAP
+(Initial &  (Initial &     (Initial:5000 &
+ Final)      Final)         Final:5001)
+   |             |             |
+   +-------------+-------------+
+                 |
+                 v
+     Download Scan Artifacts
+                 |
+                 v
+     scripts/check_results.py
+        vs ci/expected.json
+                 |
+          +------+------+
+          |             |
+          v             v
+        PASS          FAIL
+```
+
+### Workflow Triggers & Execution
+- **Push to `main`**: Runs automatically on commits pushed to `main`.
+- **Pull requests targeting `main`**: Validates proposed changes before merge.
+- **Manual run (`workflow_dispatch`)**: Open **Actions → MERN DevSecOps Security Pipeline → Run workflow** on GitHub.
+
+### Security Tools in CI
+1. **Semgrep (SAST)** (`initial-semgrep`, `final-semgrep`):
+   - Runs `semgrep scan --config auto`, `semgrep scan --config semgrep-rules/`, and `semgrep scan --config semgrep-rules-optional/` across backend and frontend code (excluding `node_modules`, `dist`, and `build`).
+2. **TruffleHog (Secret Detection)** (`initial-trufflehog`, `final-trufflehog`):
+   - Runs containerized `trufflesecurity/trufflehog:3.100` `filesystem` scans separately on `Initial-app/` and `Final-app/` using built-in detectors and `trufflehog-rules/custom-detector.yml`, with `trufflehog-rules/exclude-paths.txt`.
+   - Uses `--no-verification` and writes JSON reports directly to files without printing detected values to logs.
+3. **OWASP ZAP (DAST)** (`initial-zap`, `final-zap`):
+   - Starts an isolated `mongo:7` service container (never MongoDB Atlas) and an ephemeral random `JWT_SECRET`.
+   - Installs backend dependencies via `npm ci`, starts `Initial-app/backend` on port `5000` and `Final-app/backend` on port `5001`, waits for `/api/health`, and runs `ghcr.io/zaproxy/zaproxy:2.17.0` `zap-baseline.py` with `zap-rules/baseline.conf`.
+
+### Expected Baseline vs. Remediated Results (`ci/expected.json`)
+| Security tool | Initial-app (expected) | Final-app (policy) |
+|---|---|---|
+| Semgrep registry (`--config auto`) | `2` (`hardcoded-jwt-secret`) | `0` |
+| Semgrep custom (`semgrep-rules/`) | `2` (`stack-trace-in-error-response`, `direct-request-body-in-create`) | `0` |
+| Semgrep optional IDOR (`semgrep-rules-optional/`) | `3` (`record-lookup-by-id-without-owner-check`) | `0` |
+| TruffleHog built-in | `2` (`Github`, `MongoDB`) | `0` |
+| TruffleHog built-in + custom | `4` (2 built-in + 2 `CustomRegex`) | `0` |
+| OWASP ZAP baseline (`/api/health`) | `>= 1` non-info finding | `0` High / Medium / Low |
+
+### Final Security Gate (`final-security-gate`)
+The `final-security-gate` job waits for all six scan jobs (`if: ${{ !cancelled() }}`), downloads every JSON artifact, and executes:
+```bash
+python scripts/check_results.py --expected ci/expected.json --reports-dir ci-reports --summary-file "$GITHUB_STEP_SUMMARY"
+```
+It writes a before-and-after markdown table to the GitHub Actions Job Summary and fails (non-zero exit) if any expected `Initial-app` vulnerability disappears, any prohibited `Final-app` finding appears, any upstream job fails, or any report is missing/malformed.
+
+### Downloading Reports from GitHub Actions
+1. Open **GitHub Repository → Actions → MERN DevSecOps Security Pipeline → Latest run**.
+2. Scroll to **Artifacts** at the bottom of the run summary:
+   - `initial-semgrep-reports` / `final-semgrep-reports`
+   - `initial-trufflehog-reports` / `final-trufflehog-reports`
+   - `initial-zap-reports` / `final-zap-reports`
+3. Download each ZIP archive to inspect the JSON and HTML reports.
+
+### Known Limitations
+- **Limited DAST scope in CI**: `zap-baseline.py` targets `/api/health` (`127.0.0.1:5000` and `127.0.0.1:5001`) using passive baseline scanning; it does not crawl authenticated loan CRUD endpoints or the React frontend UI. Full manual/active frontend ZAP reports remain preserved in `reports/before/zap/` and `reports/after/zap/`.
+- **ZAP `-I` flag behavior**: `zap-baseline.py` uses `-I` so warning-level rules still produce complete JSON/HTML reports; enforcement is performed explicitly by `scripts/check_results.py` against `ci/expected.json`.
+- **TruffleHog `--no-verification` and filesystem scope**: TruffleHog does not verify secrets against live providers and scans `Initial-app/` and `Final-app/` filesystems separately (rather than full Git history, which retains `Initial-app` synthetic test artifacts).
+- **HSTS on plain HTTP**: Localhost/CI HTTP targets (`http://127.0.0.1:...`) do not enforce HSTS; HSTS requires TLS/HTTPS in production.
+- **Branch protection**: Blocking PR merges on failed security gates requires configuring GitHub branch protection / rulesets requiring the `Final Security Gate` status check.

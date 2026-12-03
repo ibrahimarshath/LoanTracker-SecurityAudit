@@ -1,97 +1,33 @@
 {
   "semgrep": {
-    "initial": {
-      "registry": {
-        "exact_count": 2,
-        "expected_rules": [
-          "javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret"
-        ],
-        "expected_paths": [
-          "Initial-app/backend/middleware/auth.js"
-        ]
-      },
-      "custom": {
-        "exact_count": 2,
-        "expected_rules": [
-          "semgrep-rules.stack-trace-in-error-response",
-          "semgrep-rules.direct-request-body-in-create"
-        ],
-        "expected_paths": [
-          "Initial-app/backend/middleware/errorHandler.js",
-          "Initial-app/backend/routes/loans.js"
-        ]
-      },
-      "optional_idor": {
-        "enabled": true,
-        "exact_count": 3,
-        "expected_rules": [
-          "semgrep-rules-optional.record-lookup-by-id-without-owner-check"
-        ],
-        "expected_paths": [
-          "Initial-app/backend/routes/loans.js"
-        ]
-      }
+    "registry": {
+      "max_count": 0,
+      "min_scanned_files": 1
     },
-    "final": {
-      "registry": {
-        "max_count": 0
-      },
-      "custom": {
-        "max_count": 0
-      },
-      "optional_idor": {
-        "enabled": true,
-        "max_count": 0
-      }
+    "custom": {
+      "max_count": 0,
+      "min_scanned_files": 1
+    },
+    "optional_idor": {
+      "enabled": true,
+      "max_count": 0,
+      "min_scanned_files": 1
     }
   },
   "trufflehog": {
-    "initial": {
-      "builtin": {
-        "exact_count": 2,
-        "expected_detectors": [
-          "Github",
-          "MongoDB"
-        ],
-        "expected_paths": [
-          "Initial-app/deploy/deploy-notes.txt"
-        ]
-      },
-      "custom": {
-        "exact_count": 4,
-        "expected_detectors": [
-          "Github",
-          "MongoDB",
-          "CustomRegex"
-        ],
-        "min_custom_count": 2,
-        "expected_paths": [
-          "Initial-app/backend/middleware/auth.js",
-          "Initial-app/deploy/internal-services.txt",
-          "Initial-app/deploy/deploy-notes.txt"
-        ]
-      }
+    "builtin": {
+      "max_count": 0
     },
-    "final": {
-      "builtin": {
-        "max_count": 0
-      },
-      "custom": {
-        "max_count": 0
-      }
+    "custom": {
+      "max_count": 0
     }
   },
   "zap": {
-    "initial": {
-      "min_total_alerts": 1,
-      "min_non_info_alerts": 1
-    },
-    "final": {
-      "max_high": 0,
-      "max_medium": 0,
-      "max_low": 0,
-      "allow_informational": true,
-      "max_informational": null
-    }
+    "max_high": 0,
+    "max_medium": 0,
+    "max_low": 0,
+    "allow_informational": true,
+    "max_informational": null,
+    "require_non_empty_sites": true
   }
 }

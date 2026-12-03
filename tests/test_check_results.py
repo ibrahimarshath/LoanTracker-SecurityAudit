@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/check_results.py."""
+"""Unit tests for Final-app scripts/check_results.py."""
 
 from __future__ import annotations
 
@@ -20,106 +20,57 @@ def _write_json(path: Path, data: object) -> None:
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-def _semgrep_payload(entries: list[tuple[str, str]]) -> dict:
+def _semgrep_payload(
+    results: list[tuple[str, str]] | None = None,
+    scanned: list[str] | None = None,
+    errors: list[dict] | None = None,
+) -> dict:
     return {
         "results": [
             {"check_id": rule_id, "path": file_path}
-            for rule_id, file_path in entries
+            for rule_id, file_path in (results or [])
         ],
-        "errors": [],
+        "errors": errors or [],
+        "paths": {
+            "scanned": scanned if scanned is not None else ["Final-app/backend/server.js"],
+        },
     }
 
 
-def _zap_payload(alerts: list[tuple[str, str]]) -> dict:
+def _zap_payload(alerts: list[tuple[str, str]] | None = None, sites: int = 1) -> dict:
     return {
         "site": [
             {
-                "@name": "http://127.0.0.1:5000",
+                "@name": "http://127.0.0.1:5001",
                 "alerts": [
                     {"pluginid": str(i), "alert": name, "riskcode": risk}
-                    for i, (name, risk) in enumerate(alerts, start=1000)
+                    for i, (name, risk) in enumerate(alerts or [], start=1000)
                 ],
             }
+            for _ in range(sites)
         ]
     }
 
 
-def _populate_valid_reports(base: Path) -> None:
-    init_dir = base / "initial"
-    final_dir = base / "final"
-    init_dir.mkdir(parents=True, exist_ok=True)
-    final_dir.mkdir(parents=True, exist_ok=True)
-
-    # Initial Semgrep
-    _write_json(
-        init_dir / "semgrep-builtin.json",
-        _semgrep_payload([
-            ("javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret", "Initial-app/backend/middleware/auth.js"),
-            ("javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret", "Initial-app/backend/middleware/auth.js"),
-        ]),
-    )
-    _write_json(
-        init_dir / "semgrep-custom.json",
-        _semgrep_payload([
-            ("semgrep-rules.stack-trace-in-error-response", "Initial-app/backend/middleware/errorHandler.js"),
-            ("semgrep-rules.direct-request-body-in-create", "Initial-app/backend/routes/loans.js"),
-        ]),
-    )
-    _write_json(
-        init_dir / "semgrep-optional-idor.json",
-        _semgrep_payload([
-            ("semgrep-rules-optional.record-lookup-by-id-without-owner-check", "Initial-app/backend/routes/loans.js"),
-            ("semgrep-rules-optional.record-lookup-by-id-without-owner-check", "Initial-app/backend/routes/loans.js"),
-            ("semgrep-rules-optional.record-lookup-by-id-without-owner-check", "Initial-app/backend/routes/loans.js"),
-        ]),
-    )
-
-    # Final Semgrep
+def _populate_clean_final_reports(base: Path) -> None:
+    base.mkdir(parents=True, exist_ok=True)
     for name in ("semgrep-builtin.json", "semgrep-custom.json", "semgrep-optional-idor.json"):
-        _write_json(final_dir / name, _semgrep_payload([]))
-
-    # Initial TruffleHog (NDJSON + pretty concatenated JSON)
-    th_builtin = "\n".join([
-        json.dumps({"DetectorName": "Github", "SourceMetadata": {"Data": {"Filesystem": {"file": "Initial-app/deploy/deploy-notes.txt"}}}}),
-        json.dumps({"DetectorName": "MongoDB", "SourceMetadata": {"Data": {"Filesystem": {"file": "Initial-app/deploy/deploy-notes.txt"}}}}),
-    ])
-    (init_dir / "trufflehog-builtin.json").write_text(th_builtin + "\n", encoding="utf-8")
-
-    th_custom = "\n".join([
-        json.dumps({"DetectorName": "CustomRegex", "ExtraData": {"name": "FakeClassroomSecret"}, "SourceMetadata": {"Data": {"Filesystem": {"file": "Initial-app/backend/middleware/auth.js"}}}}, indent=2),
-        json.dumps({"DetectorName": "CustomRegex", "ExtraData": {"name": "LoanTrackerInternalToken"}, "SourceMetadata": {"Data": {"Filesystem": {"file": "Initial-app/deploy/internal-services.txt"}}}}, indent=2),
-        json.dumps({"DetectorName": "Github", "SourceMetadata": {"Data": {"Filesystem": {"file": "Initial-app/deploy/deploy-notes.txt"}}}}, indent=2),
-        json.dumps({"DetectorName": "MongoDB", "SourceMetadata": {"Data": {"Filesystem": {"file": "Initial-app/deploy/deploy-notes.txt"}}}}, indent=2),
-    ])
-    (init_dir / "trufflehog-custom.json").write_text(th_custom + "\n", encoding="utf-8")
-
-    # Final TruffleHog (empty clean outputs)
-    (final_dir / "trufflehog-builtin.json").write_text("", encoding="utf-8")
-    (final_dir / "trufflehog-custom.json").write_text("", encoding="utf-8")
-
-    # ZAP JSON
+        _write_json(base / name, _semgrep_payload())
+    (base / "trufflehog-builtin.json").write_text("", encoding="utf-8")
+    (base / "trufflehog-custom.json").write_text("", encoding="utf-8")
     _write_json(
-        init_dir / "zap-report.json",
-        _zap_payload([
-            ("X-Content-Type-Options Header Missing", "1"),
-            ("Server Leaks Information via X-Powered-By", "1"),
-        ]),
-    )
-    _write_json(
-        final_dir / "zap-report.json",
-        _zap_payload([
-            ("Storable and Cacheable Content", "0"),
-        ]),
+        base / "zap-report.json",
+        _zap_payload([("Storable and Cacheable Content", "0")]),
     )
 
 
-class TestCheckResults(unittest.TestCase):
+class TestCheckResultsFinalOnly(unittest.TestCase):
     expected_path = ROOT / "ci" / "expected.json"
 
-    def test_expected_initial_and_clean_final_pass(self) -> None:
+    def test_clean_final_reports_pass(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            _populate_valid_reports(base)
+            _populate_clean_final_reports(base)
             summary_file = base / "summary.md"
             rc = check_results.main([
                 "--expected", str(self.expected_path),
@@ -129,42 +80,90 @@ class TestCheckResults(unittest.TestCase):
             self.assertEqual(rc, 0)
             summary = summary_file.read_text(encoding="utf-8")
             self.assertIn("**Overall Security Gate: PASS**", summary)
-            self.assertIn("| Semgrep registry | 2 | 0 | PASS |", summary)
-            self.assertIn("| TruffleHog custom | 4 | 0 | PASS |", summary)
+            self.assertIn("| Semgrep registry |", summary)
+            self.assertIn("| Semgrep optional IDOR |", summary)
+            self.assertNotIn("Initial-app", summary)
 
-    def test_missing_expected_initial_finding_fails(self) -> None:
+    def test_semgrep_finding_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            _populate_valid_reports(base)
+            _populate_clean_final_reports(base)
             _write_json(
-                base / "initial" / "semgrep-custom.json",
-                _semgrep_payload([
-                    ("semgrep-rules.stack-trace-in-error-response", "Initial-app/backend/middleware/errorHandler.js"),
-                ]),
-            )
-            passed, summary, errors = check_results.evaluate_all(self.expected_path, base)
-            self.assertFalse(passed)
-            self.assertIn("FAIL", summary)
-            self.assertTrue(any("expected 2 findings, got 1" in e for e in errors))
-
-    def test_new_prohibited_final_finding_fails(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp)
-            _populate_valid_reports(base)
-            _write_json(
-                base / "final" / "zap-report.json",
-                _zap_payload([("Content Security Policy (CSP) Header Not Set", "2")]),
+                base / "semgrep-custom.json",
+                _semgrep_payload(
+                    results=[("semgrep-rules.stack-trace-in-error-response", "Final-app/backend/server.js")]
+                ),
             )
             passed, summary, errors = check_results.evaluate_all(self.expected_path, base)
             self.assertFalse(passed)
             self.assertIn("**Overall Security Gate: FAIL**", summary)
-            self.assertTrue(any("Medium alerts 1 exceed policy limit 0" in e for e in errors))
+            self.assertTrue(any("Semgrep custom" in e for e in errors))
+
+    def test_semgrep_zero_scanned_files_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _populate_clean_final_reports(base)
+            _write_json(base / "semgrep-builtin.json", _semgrep_payload(scanned=[]))
+            passed, _summary, errors = check_results.evaluate_all(self.expected_path, base)
+            self.assertFalse(passed)
+            self.assertTrue(any("scanned 0 file(s)" in e for e in errors))
+
+    def test_semgrep_scanner_error_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _populate_clean_final_reports(base)
+            _write_json(
+                base / "semgrep-builtin.json",
+                _semgrep_payload(errors=[{"message": "Invalid config"}]),
+            )
+            passed, _summary, errors = check_results.evaluate_all(self.expected_path, base)
+            self.assertFalse(passed)
+            self.assertTrue(any("execution error" in e for e in errors))
+
+    def test_trufflehog_finding_fails_without_exposing_secret(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _populate_clean_final_reports(base)
+            secret_marker = "SUPER_SECRET_DO_NOT_PRINT"
+            (base / "trufflehog-custom.json").write_text(
+                json.dumps({
+                    "DetectorName": "CustomRegex",
+                    "Raw": secret_marker,
+                    "SourceMetadata": {"Data": {"Filesystem": {"file": "Final-app/backend/server.js"}}},
+                }) + "\n",
+                encoding="utf-8",
+            )
+            passed, summary, errors = check_results.evaluate_all(self.expected_path, base)
+            self.assertFalse(passed)
+            self.assertNotIn(secret_marker, summary)
+            self.assertTrue(any("TruffleHog custom" in e for e in errors))
+
+    def test_zap_prohibited_alert_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _populate_clean_final_reports(base)
+            _write_json(
+                base / "zap-report.json",
+                _zap_payload([("X-Content-Type-Options Header Missing", "1")]),
+            )
+            passed, _summary, errors = check_results.evaluate_all(self.expected_path, base)
+            self.assertFalse(passed)
+            self.assertTrue(any("Low alerts 1 exceed policy limit 0" in e for e in errors))
+
+    def test_zap_empty_sites_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _populate_clean_final_reports(base)
+            _write_json(base / "zap-report.json", _zap_payload(sites=0))
+            passed, _summary, errors = check_results.evaluate_all(self.expected_path, base)
+            self.assertFalse(passed)
+            self.assertTrue(any("0 scanned sites" in e for e in errors))
 
     def test_missing_report_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            _populate_valid_reports(base)
-            (base / "final" / "trufflehog-custom.json").unlink()
+            _populate_clean_final_reports(base)
+            (base / "trufflehog-builtin.json").unlink()
             rc = check_results.main([
                 "--expected", str(self.expected_path),
                 "--reports-dir", str(base),
@@ -174,8 +173,8 @@ class TestCheckResults(unittest.TestCase):
     def test_invalid_json_report_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            _populate_valid_reports(base)
-            (base / "final" / "semgrep-builtin.json").write_text("{not-valid-json", encoding="utf-8")
+            _populate_clean_final_reports(base)
+            (base / "zap-report.json").write_text("{invalid-json", encoding="utf-8")
             rc = check_results.main([
                 "--expected", str(self.expected_path),
                 "--reports-dir", str(base),

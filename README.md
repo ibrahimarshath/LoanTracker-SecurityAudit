@@ -102,82 +102,94 @@ reports/
 └── after/    (Final-app results, same layout)
 ```
 
-## 5. GitHub Actions DevSecOps Security Pipeline
+## 5. GitHub Actions DevSecOps Security Pipeline (Final-app Only)
 
-The repository includes an automated CI security pipeline in `.github/workflows/security.yml` using least-privilege permissions (`contents: read`).
+The repository includes an automated CI security pipeline in `.github/workflows/security.yml` using least-privilege permissions (`contents: read`). In GitHub Actions, **only `Final-app/` is scanned**; `Initial-app/` remains intact in the repository strictly for manual before-and-after baseline demonstrations.
 
 ### Pipeline Architecture
 ```text
-Push / PR to main / workflow_dispatch
-                 |
-                 v
-        GitHub Actions CI
-                 |
-   +-------------+-------------+
-   |             |             |
-   v             v             v
-Semgrep     TruffleHog     OWASP ZAP
-(Initial &  (Initial &     (Initial:5000 &
- Final)      Final)         Final:5001)
-   |             |             |
-   +-------------+-------------+
-                 |
-                 v
-     Download Scan Artifacts
-                 |
-                 v
-     scripts/check_results.py
-        vs ci/expected.json
-                 |
-          +------+------+
-          |             |
-          v             v
-        PASS          FAIL
+Push to main / PR to main / workflow_dispatch
+                     |
+                     v
+            GitHub Actions CI
+                     |
+                     v
+          Final-app Security Scan
+                     |
+       +-------------+-------------+
+       |             |             |
+       v             v             v
+    Semgrep      OWASP ZAP     TruffleHog
+   (SAST on     (DAST on      (Secrets on
+  Final-app/)  127.0.0.1:5001) Final-app/)
+       |             |             |
+       +-------------+-------------+
+                     |
+                     v
+          Download Scan Artifacts
+                     |
+                     v
+          scripts/check_results.py
+             vs ci/expected.json
+                     |
+              +------+------+
+              |             |
+              v             v
+            PASS          FAIL
 ```
 
 ### Workflow Triggers & Execution
-- **Push to `main`**: Runs automatically on commits pushed to `main`.
+- **Push to `main`**: Runs automatically when commits are pushed to `main`.
 - **Pull requests targeting `main`**: Validates proposed changes before merge.
-- **Manual run (`workflow_dispatch`)**: Open **Actions → MERN DevSecOps Security Pipeline → Run workflow** on GitHub.
+- **Manual execution (`workflow_dispatch`)**: Open **Actions → MERN DevSecOps Security Pipeline → Run workflow** on GitHub.
 
-### Security Tools in CI
-1. **Semgrep (SAST)** (`initial-semgrep`, `final-semgrep`):
-   - Runs `semgrep scan --config auto`, `semgrep scan --config semgrep-rules/`, and `semgrep scan --config semgrep-rules-optional/` across backend and frontend code (excluding `node_modules`, `dist`, and `build`).
-2. **TruffleHog (Secret Detection)** (`initial-trufflehog`, `final-trufflehog`):
-   - Runs containerized `trufflesecurity/trufflehog:3.100` `filesystem` scans separately on `Initial-app/` and `Final-app/` using built-in detectors and `trufflehog-rules/custom-detector.yml`, with `trufflehog-rules/exclude-paths.txt`.
-   - Uses `--no-verification` and writes JSON reports directly to files without printing detected values to logs.
-3. **OWASP ZAP (DAST)** (`initial-zap`, `final-zap`):
-   - Starts an isolated `mongo:7` service container (never MongoDB Atlas) and an ephemeral random `JWT_SECRET`.
-   - Installs backend dependencies via `npm ci`, starts `Initial-app/backend` on port `5000` and `Final-app/backend` on port `5001`, waits for `/api/health`, and runs `ghcr.io/zaproxy/zaproxy:2.17.0` `zap-baseline.py` with `zap-rules/baseline.conf`.
-
-### Expected Baseline vs. Remediated Results (`ci/expected.json`)
-| Security tool | Initial-app (expected) | Final-app (policy) |
-|---|---|---|
-| Semgrep registry (`--config auto`) | `2` (`hardcoded-jwt-secret`) | `0` |
-| Semgrep custom (`semgrep-rules/`) | `2` (`stack-trace-in-error-response`, `direct-request-body-in-create`) | `0` |
-| Semgrep optional IDOR (`semgrep-rules-optional/`) | `3` (`record-lookup-by-id-without-owner-check`) | `0` |
-| TruffleHog built-in | `2` (`Github`, `MongoDB`) | `0` |
-| TruffleHog built-in + custom | `4` (2 built-in + 2 `CustomRegex`) | `0` |
-| OWASP ZAP baseline (`/api/health`) | `>= 1` non-info finding | `0` High / Medium / Low |
+### Security Tools in CI (`Final-app/` Only)
+1. **Semgrep (SAST)** (`final-semgrep`):
+   - Scans `Final-app/backend/` and `Final-app/frontend/` (excluding `node_modules`, `dist`, and `build`) with `SEMGREP_SEND_METRICS=off` using:
+     - Registry rulesets: `--config p/javascript --config p/nodejs --config p/react --config p/jwt` → `semgrep-builtin.json`
+     - Custom rules: `--config semgrep-rules/` → `semgrep-custom.json`
+     - Optional IDOR rule (reported separately): `--config semgrep-rules-optional/` → `semgrep-optional-idor.json`
+   - Passes `--error` so any finding or scanner failure fails the job while `if: always()` still uploads all generated reports.
+2. **TruffleHog (Secret Detection)** (`final-trufflehog`):
+   - Uses pinned official image `trufflesecurity/trufflehog:3.100.1` to run `filesystem` scans on `Final-app/` with `--no-verification`, `--results=unverified`, `--fail`, and `trufflehog-rules/exclude-paths.txt`:
+     - Built-in detectors → `trufflehog-builtin.json`
+     - Built-in + custom detectors (`trufflehog-rules/custom-detector.yml`) → `trufflehog-custom.json`
+   - Writes JSON directly to files without printing secret values to logs.
+3. **OWASP ZAP (DAST)** (`final-zap`):
+   - Starts a temporary `mongo:7` service container (never MongoDB Atlas) and generates an ephemeral `JWT_SECRET` at runtime.
+   - Installs `Final-app/backend` dependencies with `npm ci`, starts the API on port `5001`, waits for `http://127.0.0.1:5001/api/health`, and runs `ghcr.io/zaproxy/zaproxy:2.17.0` `zap-baseline.py` with `zap-rules/baseline.conf` to produce `zap-report.html` and `zap-report.json`.
 
 ### Final Security Gate (`final-security-gate`)
-The `final-security-gate` job waits for all six scan jobs (`if: ${{ !cancelled() }}`), downloads every JSON artifact, and executes:
+The `final-security-gate` job waits for all three scan jobs (`if: ${{ !cancelled() }}`), downloads their artifacts into `reports-ci/final/`, and runs:
 ```bash
-python scripts/check_results.py --expected ci/expected.json --reports-dir ci-reports --summary-file "$GITHUB_STEP_SUMMARY"
+python scripts/check_results.py --expected ci/expected.json --reports-dir reports-ci/final --summary-file "$GITHUB_STEP_SUMMARY"
 ```
-It writes a before-and-after markdown table to the GitHub Actions Job Summary and fails (non-zero exit) if any expected `Initial-app` vulnerability disappears, any prohibited `Final-app` finding appears, any upstream job fails, or any report is missing/malformed.
+Expected Final-app policy (`ci/expected.json`):
+| Tool | Expected CI Result |
+|---|---|
+| Semgrep registry | `0` findings (`>= 1` file scanned, `0` scanner errors) |
+| Semgrep custom | `0` findings |
+| Semgrep optional IDOR | `0` findings |
+| TruffleHog built-in | `0` findings |
+| TruffleHog custom | `0` findings |
+| OWASP ZAP | `0` High / `0` Medium / `0` Low alerts (`>= 1` scanned site) |
+
+If any report is missing, invalid JSON, reports scanner errors, scans 0 files, or contains prohibited findings, `check_results.py` writes the failure details to the GitHub Actions Job Summary and exits non-zero.
 
 ### Downloading Reports from GitHub Actions
-1. Open **GitHub Repository → Actions → MERN DevSecOps Security Pipeline → Latest run**.
+1. Open **GitHub Repository → Actions → MERN DevSecOps Security Pipeline → Latest workflow run**.
 2. Scroll to **Artifacts** at the bottom of the run summary:
-   - `initial-semgrep-reports` / `final-semgrep-reports`
-   - `initial-trufflehog-reports` / `final-trufflehog-reports`
-   - `initial-zap-reports` / `final-zap-reports`
-3. Download each ZIP archive to inspect the JSON and HTML reports.
+   - `final-semgrep-reports` (`semgrep-builtin.json`, `semgrep-custom.json`, `semgrep-optional-idor.json`)
+   - `final-trufflehog-reports` (`trufflehog-builtin.json`, `trufflehog-custom.json`)
+   - `final-zap-reports` (`zap-report.html`, `zap-report.json`)
+3. Download any archive to inspect the full JSON/HTML output. Existing manual before-and-after evidence in `reports/before/` and `reports/after/` remains untouched.
+
+### Manual Initial-vs-Final Assessment vs. Automated Final-app CI
+- **Manual assessment (`reports/before/` & `reports/after/`)**: Demonstrates the full before-and-after comparison across both `Initial-app/` (ports `5000`/`5173`) and `Final-app/` (ports `5001`/`5174`), including manual authenticated ZAP scans of the React frontend UI.
+- **Automated GitHub Actions CI (`reports-ci/final/`)**: Acts as a regression security gate on `Final-app/` only so every push or PR to `main` is verified to remain free of vulnerabilities and secrets.
 
 ### Known Limitations
-- **Limited DAST scope in CI**: `zap-baseline.py` targets `/api/health` (`127.0.0.1:5000` and `127.0.0.1:5001`) using passive baseline scanning; it does not crawl authenticated loan CRUD endpoints or the React frontend UI. Full manual/active frontend ZAP reports remain preserved in `reports/before/zap/` and `reports/after/zap/`.
-- **ZAP `-I` flag behavior**: `zap-baseline.py` uses `-I` so warning-level rules still produce complete JSON/HTML reports; enforcement is performed explicitly by `scripts/check_results.py` against `ci/expected.json`.
-- **TruffleHog `--no-verification` and filesystem scope**: TruffleHog does not verify secrets against live providers and scans `Initial-app/` and `Final-app/` filesystems separately (rather than full Git history, which retains `Initial-app` synthetic test artifacts).
-- **HSTS on plain HTTP**: Localhost/CI HTTP targets (`http://127.0.0.1:...`) do not enforce HSTS; HSTS requires TLS/HTTPS in production.
-- **Branch protection**: Blocking PR merges on failed security gates requires configuring GitHub branch protection / rulesets requiring the `Final Security Gate` status check.
+- **Limited DAST scope in CI**: `zap-baseline.py` targets `http://127.0.0.1:5001/api/health` using passive baseline scanning; it does not crawl authenticated loan CRUD endpoints or the React frontend UI (`5174`), so it complements—but does not replace—the manual authenticated ZAP scan saved under `reports/after/zap/`.
+- **TruffleHog `--no-verification` and `Final-app/` filesystem scope**: TruffleHog flags unverified patterns without contacting external providers and scans only `Final-app/` (not full Git history, which intentionally retains `Initial-app/` synthetic baseline secrets).
+- **HSTS on plain HTTP**: Localhost/CI HTTP targets (`http://127.0.0.1:5001`) do not enforce HSTS; HSTS requires TLS/HTTPS in production.
+- **Branch protection**: Blocking PR merges on a failed `Final Security Gate` requires configuring GitHub branch protection or repository rulesets.

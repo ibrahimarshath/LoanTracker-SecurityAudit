@@ -1,0 +1,46 @@
+services:
+  backend:
+    build: ./Final-app/backend
+    image: loan-tracker-backend:v1
+    restart: unless-stopped
+    environment:
+      PORT: ${PORT:-5001}
+      MONGO_URI: ${MONGO_URI:?Set MONGO_URI in root .env (see .env.example)}
+      DB_NAME: ${DB_NAME:-loan_tracker_final}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in root .env (see .env.example)}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5174}
+    expose:
+      - "5001"
+    networks:
+      - loan-tracker-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./Final-app/frontend
+      args:
+        VITE_API_BASE_URL: /api
+    image: loan-tracker-frontend:v1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5174:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - loan-tracker-net
+
+networks:
+  loan-tracker-net:
+    driver: bridge

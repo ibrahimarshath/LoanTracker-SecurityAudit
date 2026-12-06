@@ -193,3 +193,86 @@ If any report is missing, invalid JSON, reports scanner errors, scans 0 files, o
 - **TruffleHog `--no-verification` and `Final-app/` filesystem scope**: TruffleHog flags unverified patterns without contacting external providers and scans only `Final-app/` (not full Git history, which intentionally retains `Initial-app/` synthetic baseline secrets).
 - **HSTS on plain HTTP**: Localhost/CI HTTP targets (`http://127.0.0.1:5001`) do not enforce HSTS; HSTS requires TLS/HTTPS in production.
 - **Branch protection**: Blocking PR merges on a failed `Final Security Gate` requires configuring GitHub branch protection or repository rulesets.
+
+## 6. Docker Containerization (`Final-app` Only)
+
+`Final-app` can be built and run as isolated, non-root containers using Docker Compose (`compose.yaml`). `Initial-app` is intentionally left uncontainerized as the vulnerable baseline.
+
+### Docker Architecture
+```text
+Browser (http://localhost:5174)
+        |
+        v  (127.0.0.1:5174 -> 8080)
++-----------------------------------+
+| frontend (nginxinc/nginx-         |
+|           unprivileged:alpine)    |
+| - Serves Vite production dist/    |
+| - SPA fallback -> /index.html     |
+| - Strict CSP & security headers   |
+| - Proxies /api/ -> backend:5001   |
++-----------------------------------+
+        |  Docker bridge network (loan-tracker-net)
+        v  (internal port 5001 only)
++-----------------------------------+
+| backend (node:22-alpine, user node)|
+| - Express API + helmet + JWT      |
+| - Rate limiting & ownership checks|
++-----------------------------------+
+        |
+        v  (MONGO_URI from root .env)
+MongoDB Atlas (or configured MongoDB)
+```
+
+### Prerequisites
+- Docker Engine / Docker Desktop with Docker Compose (`docker compose version`).
+- A MongoDB Atlas connection string (or reachable MongoDB instance) and a strong random `JWT_SECRET` (at least 32 characters).
+
+### Environment Setup
+1. Copy the root `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+2. Edit `.env` with your real database connection string and a fresh random `JWT_SECRET`:
+   ```env
+   PORT=5001
+   MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
+   DB_NAME=loan_tracker_final
+   JWT_SECRET=replace_with_a_long_random_secret_at_least_32_characters
+   CLIENT_ORIGIN=http://localhost:5174
+   ```
+   `.env` is gitignored and excluded via `.dockerignore` so credentials are never baked into Docker images or committed to Git.
+
+### Build, Start, Inspect, and Stop Commands
+```bash
+# Build images
+docker compose build
+
+# Start containers in the background (waits for backend healthcheck)
+docker compose up -d
+
+# Check container status and health
+docker compose ps
+
+# Follow container logs
+docker compose logs -f
+
+# Stop and remove containers and network
+docker compose down
+```
+
+### Rebuilding After Code Changes
+Whenever you modify `Final-app/backend/`, `Final-app/frontend/`, or `nginx.conf`, rebuild and recreate the containers:
+```bash
+docker compose up -d --build
+```
+
+### Application Access URLs
+- **Frontend (Nginx)**: `http://localhost:5174` (routes `/register`, `/login`, `/`)
+- **Backend Health (via Nginx reverse proxy)**: `http://localhost:5174/api/health`
+- Backend port `5001` is intentionally `expose`d only on the internal `loan-tracker-net` Docker network and not published to the host.
+
+### Troubleshooting
+- **`MONGO_URI` / `JWT_SECRET` missing error on `docker compose up`**: Ensure a root `.env` file exists next to `compose.yaml` (copied from `.env.example`) with non-empty values.
+- **`Database connection failed` in `docker compose logs backend`**: Verify your Atlas username/password, ensure your current outbound IP is allowed in MongoDB Atlas Network Access, and confirm `DB_NAME=loan_tracker_final` is set.
+- **Port `5174` already in use**: Stop any local `vite` / `vite preview` dev process running on port `5174` before running `docker compose up -d`.
+- **Frontend changes not showing**: Run `docker compose up -d --build` because the React bundle is compiled into the Nginx image at build time.

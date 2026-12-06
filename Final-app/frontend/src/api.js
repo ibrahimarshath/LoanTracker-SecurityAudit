@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:5001/api";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5001/api";
 
 // Keep only non-sensitive display metadata in memory (JWT lives in an HttpOnly cookie).
 let currentUser = null;

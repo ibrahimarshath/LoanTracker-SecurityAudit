@@ -116,14 +116,14 @@ Push to main / PR to main / workflow_dispatch
                      v
           Final-app Security Scan
                      |
-       +-------------+-------------+
-       |             |             |
-       v             v             v
-    Semgrep      OWASP ZAP     TruffleHog
-   (SAST on     (DAST on      (Secrets on
-  Final-app/)  127.0.0.1:5001) Final-app/)
-       |             |             |
-       +-------------+-------------+
+       +-------------+-------------+-------------+
+       |             |             |             |
+       v             v             v             v
+    Semgrep      OWASP ZAP     TruffleHog      Trivy
+   (SAST on     (DAST on      (Secrets on  (Images/FS/Config
+  Final-app/)  127.0.0.1:5001) Final-app/)  on Final-app/)
+       |             |             |             |
+       +-------------+-------------+-------------+
                      |
                      v
           Download Scan Artifacts
@@ -158,9 +158,12 @@ Push to main / PR to main / workflow_dispatch
 3. **OWASP ZAP (DAST)** (`final-zap`):
    - Starts a temporary `mongo:7` service container (never MongoDB Atlas) and generates an ephemeral `JWT_SECRET` at runtime.
    - Installs `Final-app/backend` dependencies with `npm ci`, starts the API on port `5001`, waits for `http://127.0.0.1:5001/api/health`, and runs `ghcr.io/zaproxy/zaproxy:2.17.0` `zap-baseline.py` with `zap-rules/baseline.conf` to produce `zap-report.html` and `zap-report.json`.
+4. **Trivy (Container, Dependency, Secret & Config Scan)** (`final-trivy`):
+   - Builds `loan-tracker-backend:v1` and `loan-tracker-frontend:v1` and runs pinned `aquasec/trivy:0.77.0` across both images (`trivy-backend.json`, `trivy-frontend.json`), `Final-app/` lockfiles (`trivy-fs.json`), and Docker/Compose config (`trivy-config.json`).
+   - Preserves complete JSON reports across all severities while enforcing a `0 CRITICAL` / `0 HIGH` / `0 Secrets` security gate.
 
 ### Final Security Gate (`final-security-gate`)
-The `final-security-gate` job waits for all three scan jobs (`if: ${{ !cancelled() }}`), downloads their artifacts into `reports-ci/final/`, and runs:
+The `final-security-gate` job waits for all four scan jobs (`if: ${{ !cancelled() }}`), downloads their artifacts into `reports-ci/final/`, and runs:
 ```bash
 python scripts/check_results.py --expected ci/expected.json --reports-dir reports-ci/final --summary-file "$GITHUB_STEP_SUMMARY"
 ```
@@ -173,6 +176,8 @@ Expected Final-app policy (`ci/expected.json`):
 | TruffleHog built-in | `0` findings |
 | TruffleHog custom | `0` findings |
 | OWASP ZAP | `0` High / `0` Medium / `0` Low alerts (`>= 1` scanned site) |
+| Trivy backend & frontend images | `0` Critical / `0` High / `0` Secrets |
+| Trivy `Final-app/` FS & config | `0` Critical / `0` High / `0` Secrets |
 
 If any report is missing, invalid JSON, reports scanner errors, scans 0 files, or contains prohibited findings, `check_results.py` writes the failure details to the GitHub Actions Job Summary and exits non-zero.
 
@@ -182,6 +187,7 @@ If any report is missing, invalid JSON, reports scanner errors, scans 0 files, o
    - `final-semgrep-reports` (`semgrep-builtin.json`, `semgrep-custom.json`, `semgrep-optional-idor.json`)
    - `final-trufflehog-reports` (`trufflehog-builtin.json`, `trufflehog-custom.json`)
    - `final-zap-reports` (`zap-report.html`, `zap-report.json`)
+   - `final-trivy-reports` (`trivy-backend.json`, `trivy-frontend.json`, `trivy-fs.json`, `trivy-config.json`)
 3. Download any archive to inspect the full JSON/HTML output. Existing manual before-and-after evidence in `reports/before/` and `reports/after/` remains untouched.
 
 ### Manual Initial-vs-Final Assessment vs. Automated Final-app CI
@@ -276,3 +282,30 @@ docker compose up -d --build
 - **`Database connection failed` in `docker compose logs backend`**: Verify your Atlas username/password, ensure your current outbound IP is allowed in MongoDB Atlas Network Access, and confirm `DB_NAME=loan_tracker_final` is set.
 - **Port `5174` already in use**: Stop any local `vite` / `vite preview` dev process running on port `5174` before running `docker compose up -d`.
 - **Frontend changes not showing**: Run `docker compose up -d --build` because the React bundle is compiled into the Nginx image at build time.
+
+## 7. Trivy Container & Dependency Assessment (`Final-app` Only)
+
+Trivy (`aquasec/trivy:0.77.0`) scans the `Final-app` Docker images (`loan-tracker-backend:v1`, `loan-tracker-frontend:v1`), dependency lockfiles (`package-lock.json`), embedded secrets, and container/Compose configurations (`Dockerfiles`, `compose.yaml`).
+
+- **Reports location:** `security-reports/trivy/` (before/after JSON and text reports plus `vulnerability-assessment.md`).
+- **Run locally via Docker Desktop** (using the reusable `trivy-cache` volume):
+  ```bash
+  docker volume create trivy-cache
+  docker run --rm -v trivy-cache:/root/.cache/ -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image loan-tracker-backend:v1
+  docker run --rm -v trivy-cache:/root/.cache/ -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image loan-tracker-frontend:v1
+  docker run --rm -v trivy-cache:/root/.cache/ -v "$(pwd):/repo:ro" aquasec/trivy:0.77.0 fs --scanners vuln --include-dev-deps /repo/Final-app
+  ```
+
+## 8. Terraform AWS Infrastructure as Code (`terraform/`)
+
+The `terraform/` directory defines the AWS baseline infrastructure for a future LoanTracker deployment (VPC, public and private subnets, Internet Gateway, route tables, least-privilege security group restricting SSH and HTTPS to trusted CIDRs, encrypted EC2 instance with IMDSv2 enforced, and private AES-256 encrypted, versioned S3 bucket).
+
+- **Validate locally (no live AWS provisioning):**
+  ```bash
+  cd terraform
+  terraform init
+  terraform fmt -recursive
+  terraform validate
+  terraform plan
+  ```
+- **Scope boundary:** Terraform stops at validation and `terraform plan`. Never execute `terraform apply` or `terraform destroy` for this assessment.

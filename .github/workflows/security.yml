@@ -230,12 +230,141 @@ jobs:
             reports-ci/final/zap-report.json
           if-no-files-found: error
 
+  final-trivy:
+    name: Trivy Container & Config Scan (Final-app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Trivy vulnerability database
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/trivy-cache
+          key: trivy-db-0.77.0-${{ github.run_id }}
+          restore-keys: |
+            trivy-db-0.77.0-
+
+      - name: Build Final-app backend and frontend images
+        run: |
+          docker build -t loan-tracker-backend:v1 Final-app/backend
+          docker build -t loan-tracker-frontend:v1 --build-arg VITE_API_BASE_URL=/api Final-app/frontend
+
+      - name: Prepare Trivy report directory
+        run: mkdir -p reports-ci/final "${{ runner.temp }}/trivy-cache"
+
+      - name: Execute Trivy scans and preserve complete reports
+        run: |
+          set +e
+          TRIVY="aquasec/trivy:0.77.0"
+          CACHE_DIR="${{ runner.temp }}/trivy-cache"
+
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$GITHUB_WORKSPACE:/repo:rw" \
+            "$TRIVY" image --scanners vuln,secret --format json \
+            --output /repo/reports-ci/final/trivy-backend.json \
+            loan-tracker-backend:v1
+          rc_be_rep=$?
+
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$GITHUB_WORKSPACE:/repo:rw" \
+            "$TRIVY" image --scanners vuln,secret --format json \
+            --output /repo/reports-ci/final/trivy-frontend.json \
+            loan-tracker-frontend:v1
+          rc_fe_rep=$?
+
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v "$GITHUB_WORKSPACE:/repo:rw" \
+            "$TRIVY" fs --scanners vuln,secret --include-dev-deps \
+            --skip-dirs "**/node_modules" --skip-dirs "**/dist" \
+            --format json \
+            --output /repo/reports-ci/final/trivy-fs.json \
+            /repo/Final-app
+          rc_fs_rep=$?
+
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v "$GITHUB_WORKSPACE:/repo:rw" \
+            "$TRIVY" config \
+            --skip-dirs /repo/Initial-app \
+            --skip-dirs /repo/reports \
+            --skip-dirs /repo/security-reports \
+            --skip-dirs /repo/reports-ci \
+            --skip-dirs /repo/terraform \
+            --skip-dirs /repo/.git \
+            --format json \
+            --output /repo/reports-ci/final/trivy-config.json \
+            /repo
+          rc_cfg_rep=$?
+
+          # Enforce HIGH/CRITICAL gate while complete JSON reports remain preserved above
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            "$TRIVY" image --scanners vuln,secret --skip-db-update \
+            --severity CRITICAL,HIGH --exit-code 1 \
+            loan-tracker-backend:v1
+          rc_be_gate=$?
+
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            "$TRIVY" image --scanners vuln,secret --skip-db-update \
+            --severity CRITICAL,HIGH --exit-code 1 \
+            loan-tracker-frontend:v1
+          rc_fe_gate=$?
+
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            "$TRIVY" fs --scanners vuln,secret --include-dev-deps --skip-db-update \
+            --skip-dirs "**/node_modules" --skip-dirs "**/dist" \
+            --severity CRITICAL,HIGH --exit-code 1 \
+            /repo/Final-app
+          rc_fs_gate=$?
+
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            "$TRIVY" config \
+            --skip-dirs /repo/Initial-app \
+            --skip-dirs /repo/reports \
+            --skip-dirs /repo/security-reports \
+            --skip-dirs /repo/reports-ci \
+            --skip-dirs /repo/terraform \
+            --skip-dirs /repo/.git \
+            --severity CRITICAL,HIGH --exit-code 1 \
+            /repo
+          rc_cfg_gate=$?
+          set -e
+
+          if [ "$rc_be_rep" -ne 0 ] || [ "$rc_fe_rep" -ne 0 ] || [ "$rc_fs_rep" -ne 0 ] || [ "$rc_cfg_rep" -ne 0 ] || \
+             [ "$rc_be_gate" -ne 0 ] || [ "$rc_fe_gate" -ne 0 ] || [ "$rc_fs_gate" -ne 0 ] || [ "$rc_cfg_gate" -ne 0 ]; then
+            echo "Final-app Trivy scan failed or detected CRITICAL/HIGH findings (be=$rc_be_rep/$rc_be_gate, fe=$rc_fe_rep/$rc_fe_gate, fs=$rc_fs_rep/$rc_fs_gate, cfg=$rc_cfg_rep/$rc_cfg_gate)"
+            exit 1
+          fi
+
+      - name: Upload Final-app Trivy reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-trivy-reports
+          path: reports-ci/final/trivy-*.json
+          if-no-files-found: error
+
   final-security-gate:
     name: Final Security Gate
     needs:
       - final-semgrep
       - final-trufflehog
       - final-zap
+      - final-trivy
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -269,6 +398,13 @@ jobs:
           path: reports-ci/final
         continue-on-error: true
 
+      - name: Download Final-app Trivy reports
+        uses: actions/download-artifact@v4
+        with:
+          name: final-trivy-reports
+          path: reports-ci/final
+        continue-on-error: true
+
       - name: Verify Final-app scan reports and enforce security gate
         run: |
           python scripts/check_results.py \
@@ -282,7 +418,8 @@ jobs:
           for status in \
             "${{ needs.final-semgrep.result }}" \
             "${{ needs.final-trufflehog.result }}" \
-            "${{ needs.final-zap.result }}"; do
+            "${{ needs.final-zap.result }}" \
+            "${{ needs.final-trivy.result }}"; do
             if [ "$status" != "success" ]; then
               echo "Upstream scan job did not succeed (status=$status)"
               exit 1

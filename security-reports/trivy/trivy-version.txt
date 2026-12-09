@@ -1,0 +1,12 @@
+Version: 0.77.0
+Vulnerability DB:
+  Version: 2
+  UpdatedAt: 2026-12-07 01:06:13.139285824 +0000 UTC
+  NextUpdate: 2026-12-08 01:06:13.139285603 +0000 UTC
+  DownloadedAt: 2026-12-07 05:40:02.731223236 +0000 UTC
+Java DB:
+  Version: 1
+  UpdatedAt: 2026-12-07 01:00:23.190710995 +0000 UTC
+  NextUpdate: 2026-12-10 01:00:23.190710354 +0000 UTC
+  DownloadedAt: 2026-12-07 05:44:09.059157518 +0000 UTC
+Image: aquasec/trivy:0.77.0

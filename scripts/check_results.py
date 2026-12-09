@@ -173,6 +173,42 @@ def parse_zap_report(path: Path, label: str) -> dict[str, Any]:
     }
 
 
+def parse_trivy_report(path: Path, label: str) -> dict[str, Any]:
+    """Parse a Trivy JSON report across vulnerabilities, secrets, and misconfigurations."""
+    data = load_json_file(path, label)
+    if not isinstance(data, dict) or not isinstance(data.get("Results"), list):
+        raise ReportError(f"Invalid Trivy JSON structure in {label} report: {path}")
+
+    vuln_counts = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0, "UNKNOWN": 0}
+    misconfig_counts = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0, "UNKNOWN": 0}
+    secret_count = 0
+
+    for result in data["Results"]:
+        if not isinstance(result, dict):
+            raise ReportError(f"Invalid Trivy Result entry in {label} report: {path}")
+
+        for vuln in result.get("Vulnerabilities") or []:
+            sev = str(vuln.get("Severity", "UNKNOWN")).upper()
+            vuln_counts[sev] = vuln_counts.get(sev, 0) + 1
+
+        # Never read or emit raw secret values (Match/Code lines); count findings only.
+        secret_count += len(result.get("Secrets") or [])
+
+        for mis in result.get("Misconfigurations") or []:
+            if str(mis.get("Status", "")).upper() == "FAIL":
+                sev = str(mis.get("Severity", "UNKNOWN")).upper()
+                misconfig_counts[sev] = misconfig_counts.get(sev, 0) + 1
+
+    return {
+        "result_count": len(data["Results"]),
+        "vuln": vuln_counts,
+        "vuln_total": sum(vuln_counts.values()),
+        "secrets": secret_count,
+        "misconfig": misconfig_counts,
+        "misconfig_total": sum(misconfig_counts.values()),
+    }
+
+
 def _evaluate_semgrep(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if data["scanner_errors"] > 0:
@@ -220,6 +256,31 @@ def _evaluate_zap(data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list
     elif max_info is not None and data["informational"] > max_info:
         errors.append(f"OWASP ZAP: Informational alerts {data['informational']} exceed limit {max_info}")
 
+    return (len(errors) == 0), errors
+
+
+def _evaluate_trivy_vulns(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    for level, key in [("CRITICAL", "max_critical"), ("HIGH", "max_high")]:
+        limit = cfg.get(key, 0)
+        actual = data["vuln"][level]
+        if actual > limit:
+            errors.append(f"Trivy {name}: {level} vulnerabilities {actual} exceed policy limit {limit}")
+    max_secrets = cfg.get("max_secrets", 0)
+    if data["secrets"] > max_secrets:
+        errors.append(f"Trivy {name}: detected {data['secrets']} secret(s), expected <= {max_secrets}")
+    return (len(errors) == 0), errors
+
+
+def _evaluate_trivy_misconfig(data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    for level, key in [("CRITICAL", "max_critical"), ("HIGH", "max_high")]:
+        limit = cfg.get(key, 0)
+        actual = data["misconfig"][level]
+        if actual > limit:
+            errors.append(
+                f"Trivy misconfiguration: {level} failures {actual} exceed policy limit {limit}"
+            )
     return (len(errors) == 0), errors
 
 
@@ -305,6 +366,36 @@ def evaluate_all(expected_path: Path, reports_dir: Path) -> tuple[bool, str, lis
         "PASS" if ok else "FAIL",
     ))
     all_errors.extend(errs)
+
+    # 7. Trivy (Images, Filesystem, Secrets, Misconfigurations)
+    trivy_cfg = expected.get("trivy", {})
+    if trivy_cfg:
+        for report_name, label, cfg_key, display in [
+            ("trivy-backend.json", "Final-app Trivy backend image", "backend_image", "Trivy backend image"),
+            ("trivy-frontend.json", "Final-app Trivy frontend image", "frontend_image", "Trivy frontend image"),
+            ("trivy-fs.json", "Final-app Trivy filesystem", "filesystem", "Trivy Final-app FS"),
+        ]:
+            parsed = parse_trivy_report(reports_dir / report_name, label)
+            ok, errs = _evaluate_trivy_vulns(display, parsed, trivy_cfg[cfg_key])
+            v = parsed["vuln"]
+            actual_str = (
+                f"C:{v['CRITICAL']} H:{v['HIGH']} M:{v['MEDIUM']} L:{v['LOW']} / Secrets:{parsed['secrets']}"
+            )
+            rows.append((display, "0 Critical / 0 High / 0 Secrets", actual_str, "PASS" if ok else "FAIL"))
+            all_errors.extend(errs)
+
+        mis_parsed = parse_trivy_report(
+            reports_dir / "trivy-config.json", "Final-app Trivy misconfiguration"
+        )
+        ok, errs = _evaluate_trivy_misconfig(mis_parsed, trivy_cfg["misconfiguration"])
+        m = mis_parsed["misconfig"]
+        rows.append((
+            "Trivy config scan",
+            "0 Critical / 0 High",
+            f"C:{m['CRITICAL']} H:{m['HIGH']} M:{m['MEDIUM']} L:{m['LOW']}",
+            "PASS" if ok else "FAIL",
+        ))
+        all_errors.extend(errs)
 
     passed = len(all_errors) == 0
     lines = [

@@ -52,6 +52,29 @@ def _zap_payload(alerts: list[tuple[str, str]] | None = None, sites: int = 1) ->
     }
 
 
+def _trivy_payload(
+    vulns: list[tuple[str, str]] | None = None,
+    secrets: list[dict] | None = None,
+    misconfigs: list[tuple[str, str, str]] | None = None,
+) -> dict:
+    return {
+        "Results": [
+            {
+                "Target": "loan-tracker-test",
+                "Vulnerabilities": [
+                    {"VulnerabilityID": vid, "Severity": sev}
+                    for sev, vid in (vulns or [])
+                ],
+                "Secrets": secrets or [],
+                "Misconfigurations": [
+                    {"ID": mid, "Severity": sev, "Status": status}
+                    for sev, mid, status in (misconfigs or [])
+                ],
+            }
+        ]
+    }
+
+
 def _populate_clean_final_reports(base: Path) -> None:
     base.mkdir(parents=True, exist_ok=True)
     for name in ("semgrep-builtin.json", "semgrep-custom.json", "semgrep-optional-idor.json"):
@@ -62,6 +85,9 @@ def _populate_clean_final_reports(base: Path) -> None:
         base / "zap-report.json",
         _zap_payload([("Storable and Cacheable Content", "0")]),
     )
+    for name in ("trivy-backend.json", "trivy-frontend.json", "trivy-config.json"):
+        _write_json(base / name, _trivy_payload())
+    _write_json(base / "trivy-fs.json", _trivy_payload(vulns=[("MEDIUM", "CVE-2026-118764")]))
 
 
 class TestCheckResultsFinalOnly(unittest.TestCase):
@@ -180,6 +206,30 @@ class TestCheckResultsFinalOnly(unittest.TestCase):
                 "--reports-dir", str(base),
             ])
             self.assertEqual(rc, 1)
+
+    def test_trivy_high_vulnerability_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _populate_clean_final_reports(base)
+            _write_json(
+                base / "trivy-backend.json",
+                _trivy_payload(vulns=[("HIGH", "CVE-2026-999999")]),
+            )
+            passed, _summary, errors = check_results.evaluate_all(self.expected_path, base)
+            self.assertFalse(passed)
+            self.assertTrue(any("Trivy backend image: HIGH vulnerabilities 1" in e for e in errors))
+
+    def test_trivy_misconfig_high_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _populate_clean_final_reports(base)
+            _write_json(
+                base / "trivy-config.json",
+                _trivy_payload(misconfigs=[("HIGH", "DS-0002", "FAIL")]),
+            )
+            passed, _summary, errors = check_results.evaluate_all(self.expected_path, base)
+            self.assertFalse(passed)
+            self.assertTrue(any("Trivy misconfiguration: HIGH failures 1" in e for e in errors))
 
 
 if __name__ == "__main__":

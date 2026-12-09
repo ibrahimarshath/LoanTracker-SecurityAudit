@@ -29,5 +29,26 @@
     "allow_informational": true,
     "max_informational": null,
     "require_non_empty_sites": true
+  },
+  "trivy": {
+    "backend_image": {
+      "max_critical": 0,
+      "max_high": 0,
+      "max_secrets": 0
+    },
+    "frontend_image": {
+      "max_critical": 0,
+      "max_high": 0,
+      "max_secrets": 0
+    },
+    "filesystem": {
+      "max_critical": 0,
+      "max_high": 0,
+      "max_secrets": 0
+    },
+    "misconfiguration": {
+      "max_critical": 0,
+      "max_high": 0
+    }
   }
 }

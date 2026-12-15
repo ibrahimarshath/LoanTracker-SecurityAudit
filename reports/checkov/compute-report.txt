@@ -1,0 +1,73 @@
+
+       _               _
+   ___| |__   ___  ___| | _______   __
+  / __| '_ \ / _ \/ __| |/ / _ \ \ / /
+ | (__| | | |  __/ (__|   < (_) \ V /
+  \___|_| |_|\___|\___|_|\_\___/ \_/
+
+By Prisma Cloud | version: 3.4.15 
+
+terraform scan results:
+
+Passed checks: 6, Failed checks: 1, Skipped checks: 0
+
+Check: CKV_AWS_88: "EC2 instance should not have public IP."
+	PASSED for resource: aws_instance.app_server
+	File: /compute.tf:4-32
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/public-policies/public-12
+Check: CKV_AWS_79: "Ensure Instance Metadata Service Version 1 is not enabled"
+	PASSED for resource: aws_instance.app_server
+	File: /compute.tf:4-32
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/bc-aws-general-31
+Check: CKV_AWS_46: "Ensure no hard-coded secrets exist in EC2 user data"
+	PASSED for resource: aws_instance.app_server
+	File: /compute.tf:4-32
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/secrets-policies/bc-aws-secrets-1
+Check: CKV_AWS_135: "Ensure that EC2 is EBS optimized"
+	PASSED for resource: aws_instance.app_server
+	File: /compute.tf:4-32
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-ec2-is-ebs-optimized
+Check: CKV_AWS_126: "Ensure that detailed monitoring is enabled for EC2 instances"
+	PASSED for resource: aws_instance.app_server
+	File: /compute.tf:4-32
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/ensure-that-detailed-monitoring-is-enabled-for-ec2-instances
+Check: CKV2_AWS_41: "Ensure an IAM role is attached to EC2 instance"
+	PASSED for resource: aws_instance.app_server
+	File: /compute.tf:4-32
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-an-iam-role-is-attached-to-ec2-instance
+Check: CKV_AWS_8: "Ensure all data stored in the Launch configuration or instance Elastic Blocks Store is securely encrypted"
+	FAILED for resource: aws_instance.app_server
+	File: /compute.tf:4-32
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/general-13
+
+		4  | resource "aws_instance" "app_server" {
+		5  |   ami                         = var.ec2_ami
+		6  |   instance_type               = var.ec2_instance_type
+		7  |   subnet_id                   = aws_subnet.public.id
+		8  |   vpc_security_group_ids      = [aws_security_group.app_host.id]
+		9  |   iam_instance_profile        = aws_iam_instance_profile.app_profile.name
+		10 |   associate_public_ip_address = false
+		11 |   ebs_optimized               = true
+		12 |   monitoring                  = true
+		13 | 
+		14 |   metadata_options {
+		15 |     http_endpoint               = "enabled"
+		16 |     http_tokens                 = "required"
+		17 |     http_put_response_hop_limit = 1
+		18 |   }
+		19 | 
+		20 |   # INTENTIONAL FINDING (CKV_AWS_8): Root EBS volume encryption disabled for baseline assessment.
+		21 |   root_block_device {
+		22 |     encrypted             = false
+		23 |     volume_type           = "gp3"
+		24 |     volume_size           = 20
+		25 |     delete_on_termination = true
+		26 |   }
+		27 | 
+		28 |   tags = {
+		29 |     Name = "${var.project_name}-${var.environment}-app-server"
+		30 |     Role = "application-host"
+		31 |   }
+		32 | }
+
+

@@ -8,7 +8,7 @@ resource "aws_security_group" "app_host" {
   }
 }
 
-# Restrict administrative SSH strictly to the operator's trusted CIDR (never 0.0.0.0/0).
+# Restrict administrative SSH strictly to the operator's trusted CIDR (CKV_AWS_24).
 resource "aws_vpc_security_group_ingress_rule" "ssh_admin" {
   security_group_id = aws_security_group.app_host.id
   description       = "Allow SSH (TCP 22) exclusively from trusted administrator CIDR."

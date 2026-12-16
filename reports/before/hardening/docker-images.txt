@@ -1,0 +1,7 @@
+﻿IMAGE                         ID             DISK USAGE   CONTENT SIZE   EXTRA
+aquasec/trivy:0.77.0          6c905f47039c        276MB         67.9MB        
+aquasec/trivy:latest          6c905f47039c        276MB         67.9MB        
+bridgecrew/checkov:latest     acd111fb24e3        865MB          200MB        
+loan-tracker-backend:v1       96635d98d619        287MB         68.3MB   U    
+loan-tracker-frontend:v1      90f5297c64dd        113MB         32.4MB   U    
+prowlercloud/prowler:latest   42aac4ce978c       4.58GB          788MB        

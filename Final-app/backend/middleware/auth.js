@@ -1,8 +1,9 @@
 import jwt from "jsonwebtoken";
+import { readSecret } from "../config/secrets.js";
 
-// The signing secret is read from the environment (backend/.env), never hardcoded.
+// The signing secret is read from /run/secrets/jwt_secret (Docker) or JWT_SECRET env (local/CI).
 function getSecret() {
-  const secret = process.env.JWT_SECRET;
+  const secret = readSecret("jwt_secret", "JWT_SECRET");
   if (!secret) {
     throw new Error("JWT_SECRET is not set");
   }

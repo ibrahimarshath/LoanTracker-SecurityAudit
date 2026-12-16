@@ -200,112 +200,72 @@ If any report is missing, invalid JSON, reports scanner errors, scans 0 files, o
 - **HSTS on plain HTTP**: Localhost/CI HTTP targets (`http://127.0.0.1:5001`) do not enforce HSTS; HSTS requires TLS/HTTPS in production.
 - **Branch protection**: Blocking PR merges on a failed `Final Security Gate` requires configuring GitHub branch protection or repository rulesets.
 
-## 6. Docker Containerization (`Final-app` Only)
+## 6. Docker Containerization & Hardening (`Final-app` Only)
 
-`Final-app` can be built and run as isolated, non-root containers using Docker Compose (`compose.yaml`). `Initial-app` is intentionally left uncontainerized as the vulnerable baseline.
+`Final-app` runs as non-root, runtime-hardened containers (`read_only: true`, `cap_drop: ALL`, `no-new-privileges:true`, bounded `tmpfs`/CPU/memory/PIDs, segmented Docker networks, and mounted `/run/secrets/*`) using Docker Compose (`compose.yaml`). `Initial-app` remains uncontainerized as the vulnerable baseline.
 
 ### Docker Architecture
 ```text
 Browser (http://localhost:5174)
         |
-        v  (127.0.0.1:5174 -> 8080)
-+-----------------------------------+
-| frontend (nginxinc/nginx-         |
-|           unprivileged:alpine)    |
-| - Serves Vite production dist/    |
-| - SPA fallback -> /index.html     |
-| - Strict CSP & security headers   |
-| - Proxies /api/ -> backend:5001   |
-+-----------------------------------+
-        |  Docker bridge network (loan-tracker-net)
-        v  (internal port 5001 only)
-+-----------------------------------+
-| backend (node:22-alpine, user node)|
-| - Express API + helmet + JWT      |
-| - Rate limiting & ownership checks|
-+-----------------------------------+
-        |
-        v  (MONGO_URI from root .env)
+        v  (127.0.0.1:5174 -> 8080, frontend-net)
++-----------------------------------------+
+| frontend (nginxinc/nginx-unprivileged)  |
+| - UID 101, cap_drop: ALL, read_only     |
+| - NoNewPrivs=1, bounded tmpfs/RAM/PIDs  |
+| - Strict CSP & proxies /api/ -> backend |
++-----------------------------------------+
+        |  frontend-net (internal 5001)
+        v
++-----------------------------------------+
+| backend (node:22-alpine, UID 1000)      |
+| - cap_drop: ALL, read_only, NoNewPrivs=1|
+| - Secrets from /run/secrets/* only      |
++-----------------------------------------+
+        |  backend-net egress
+        v
 MongoDB Atlas (or configured MongoDB)
 ```
 
-### Prerequisites
-- Docker Engine / Docker Desktop with Docker Compose (`docker compose version`).
-- A MongoDB Atlas connection string (or reachable MongoDB instance) and a strong random `JWT_SECRET` (at least 32 characters).
-
-### Environment Setup
-1. Copy the root `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-2. Edit `.env` with your real database connection string and a fresh random `JWT_SECRET`:
-   ```env
-   PORT=5001
-   MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
-   DB_NAME=loan_tracker_final
-   JWT_SECRET=replace_with_a_long_random_secret_at_least_32_characters
-   CLIENT_ORIGIN=http://localhost:5174
-   ```
-   `.env` is gitignored and excluded via `.dockerignore` so credentials are never baked into Docker images or committed to Git.
+### Environment & Runtime Secrets Setup
+1. Copy `.env.example` to `.env` for non-secret Compose settings (`PORT`, `DB_NAME`, `CLIENT_ORIGIN`) and create gitignored runtime secret files under `secrets/` (see `secrets/README.md`):
+   - `secrets/jwt_secret.txt` (mounted at `/run/secrets/jwt_secret`)
+   - `secrets/mongo_uri.txt` (mounted at `/run/secrets/mongo_uri`)
+2. `.env`, `.env.*`, and `secrets/*.txt` are excluded from Git (`.gitignore`) and Docker build contexts (`.dockerignore`). `Final-app/backend/config/secrets.js` falls back to `process.env` automatically for local Node or CI execution.
 
 ### Build, Start, Inspect, and Stop Commands
 ```bash
-# Build images
 docker compose build
-
-# Start containers in the background (waits for backend healthcheck)
 docker compose up -d
-
-# Check container status and health
 docker compose ps
-
-# Follow container logs
 docker compose logs -f
-
-# Stop and remove containers and network
 docker compose down
 ```
+After code or Nginx changes, rebuild and recreate containers with `docker compose up -d --build`.
 
-### Rebuilding After Code Changes
-Whenever you modify `Final-app/backend/`, `Final-app/frontend/`, or `nginx.conf`, rebuild and recreate the containers:
-```bash
-docker compose up -d --build
-```
+### Application Access URLs & Troubleshooting
+- **Frontend & API Proxy:** `http://localhost:5174` and `http://localhost:5174/api/health` (backend port `5001` is internal only).
+- **Database connectivity errors:** Verify MongoDB Atlas credentials in `secrets/mongo_uri.txt` and ensure your outbound public IP is allowed in MongoDB Atlas Network Access.
 
-### Application Access URLs
-- **Frontend (Nginx)**: `http://localhost:5174` (routes `/register`, `/login`, `/`)
-- **Backend Health (via Nginx reverse proxy)**: `http://localhost:5174/api/health`
-- Backend port `5001` is intentionally `expose`d only on the internal `loan-tracker-net` Docker network and not published to the host.
+## 7. Trivy Container & Dependency Assessment (A2)
 
-### Troubleshooting
-- **`MONGO_URI` / `JWT_SECRET` missing error on `docker compose up`**: Ensure a root `.env` file exists next to `compose.yaml` (copied from `.env.example`) with non-empty values.
-- **`Database connection failed` in `docker compose logs backend`**: Verify your Atlas username/password, ensure your current outbound IP is allowed in MongoDB Atlas Network Access, and confirm `DB_NAME=loan_tracker_final` is set.
-- **Port `5174` already in use**: Stop any local `vite` / `vite preview` dev process running on port `5174` before running `docker compose up -d`.
-- **Frontend changes not showing**: Run `docker compose up -d --build` because the React bundle is compiled into the Nginx image at build time.
+Trivy (`aquasec/trivy:0.77.0`) assesses `Final-app` Docker images (`loan-tracker-backend:v1`, `loan-tracker-frontend:v1`), dependency lockfiles, secrets, and Compose/Dockerfiles:
+- **Results (`Before -> After`):** Backend image `79 -> 0` CVEs; Frontend image `104 -> 0` CVEs; Filesystem `43 -> 2 Medium` (`minimatch` in dev-only `nodemon`); Misconfigurations `3 -> 0`; Secrets `0 -> 0`.
+- **Report Location:** [`reports/trivy/vulnerability-assessment.md`](reports/trivy/vulnerability-assessment.md) and `reports/{before,after}/trivy/`.
 
-## 7. Trivy Container & Dependency Assessment (`Final-app` Only)
+## 8. Terraform & Checkov IaC Security (A3 & A4)
 
-Trivy (`aquasec/trivy:0.77.0`) scans the `Final-app` Docker images (`loan-tracker-backend:v1`, `loan-tracker-frontend:v1`), dependency lockfiles (`package-lock.json`), embedded secrets, and container/Compose configurations (`Dockerfiles`, `compose.yaml`).
+The `terraform/` directory defines a non-deployed AWS baseline (VPC, subnets, VPC Flow Logs, least-privilege SG, encrypted EC2 with IMDSv2, scoped IAM role, and private AES-256 versioned S3 bucket). **Never run `terraform apply` or `terraform destroy`.**
+- **Checkov `3.4.15` Results (`Before -> After`):** `74 -> 95` passed checks, `15 -> 6` failed checks (`83.15% -> 94.06%` pass rate; all `9` baseline lab findings resolved, with `6` enterprise advisory checks documented honestly).
+- **Report Location:** [`reports/checkov/infrastructure-security-report.md`](reports/checkov/infrastructure-security-report.md) and [`terraform/README.md`](terraform/README.md).
 
-- **Reports location:** `security-reports/trivy/` (before/after JSON and text reports plus `vulnerability-assessment.md`).
-- **Run locally via Docker Desktop** (using the reusable `trivy-cache` volume):
-  ```bash
-  docker volume create trivy-cache
-  docker run --rm -v trivy-cache:/root/.cache/ -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image loan-tracker-backend:v1
-  docker run --rm -v trivy-cache:/root/.cache/ -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image loan-tracker-frontend:v1
-  docker run --rm -v trivy-cache:/root/.cache/ -v "$(pwd):/repo:ro" aquasec/trivy:0.77.0 fs --scanners vuln --include-dev-deps /repo/Final-app
-  ```
+## 9. Prowler AWS Cloud Security Assessment (A5)
 
-## 8. Terraform AWS Infrastructure as Code (`terraform/`)
+Prowler (`v5.56.0`) assessed account `966765••••03` (`ap-south-1`) using short-lived AWS IAM Identity Center SSO credentials (`prowler-audit` / `ProwlerAudit`, strictly read-only `ViewOnlyAccess` + `SecurityAudit`):
+- **Scope & Results:** `201` checks executed across `iam`, `ec2`, `vpc`, `s3`, `cloudtrail`, `cloudwatch` (`34 PASS`, `38 FAIL`: `3 Critical`, `6 High`, `26 Medium`, `3 Low` in both baseline and verification runs; `ec2` passed `3/3`, zero unapproved AWS mutations or paid cloud resources created).
+- **Report Location:** [`reports/prowler/prowler-assessment.md`](reports/prowler/prowler-assessment.md) and `reports/{before,after}/prowler/`.
 
-The `terraform/` directory defines the AWS baseline infrastructure for a future LoanTracker deployment (VPC, public and private subnets, Internet Gateway, route tables, least-privilege security group restricting SSH and HTTPS to trusted CIDRs, encrypted EC2 instance with IMDSv2 enforced, and private AES-256 encrypted, versioned S3 bucket).
+## 10. Security Reports Hub (A1–A6)
 
-- **Validate locally (no live AWS provisioning):**
-  ```bash
-  cd terraform
-  terraform init
-  terraform fmt -recursive
-  terraform validate
-  terraform plan
-  ```
-- **Scope boundary:** Terraform stops at validation and `terraform plan`. Never execute `terraform apply` or `terraform destroy` for this assessment.
+- **Master Executive Report:** [`reports/Assessment_Report.md`](reports/Assessment_Report.md)
+- **Full Evidence Index:** [`reports/README.md`](reports/README.md) (links every SAST, DAST, Secret, Trivy, Terraform, Checkov, Prowler, and Docker Hardening report).

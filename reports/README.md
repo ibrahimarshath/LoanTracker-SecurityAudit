@@ -1,0 +1,30 @@
+# Security Reports & Evidence Index (`reports/`)
+
+Central index of all Sprint 1 and Sprint 2 security assessment outputs for **LoanTracker-SecurityAudit** (`Initial-app/` intentionally vulnerable baseline preserved separately from `Final-app/` remediated stack).
+
+---
+
+## Dedicated Assessment Reports (Markdown)
+
+| Deliverable / Artefact | Tool / Scope | Report File |
+|---|---|---|
+| **Consolidated Executive Report (Sprint 1 + A1–A6)** | End-to-End SAST, DAST, Secrets, Container, IaC, Cloud & Hardening | [Assessment_Report.md](./Assessment_Report.md) |
+| **A2 – Container Vulnerability Assessment** | Trivy `0.77.0` (Images, FS dependencies, Secrets, Dockerfiles) | [trivy/vulnerability-assessment.md](./trivy/vulnerability-assessment.md) |
+| **A3 – Terraform Validation Metadata** | Terraform `v1.17.3` (`hashicorp/aws v6.75.0`) offline validation | [terraform/validation.json](./terraform/validation.json), [terraform/version.txt](./terraform/version.txt) |
+| **A4 – Infrastructure Security Assessment** | Checkov `3.4.15` against `terraform/` (Before & After) | [checkov/infrastructure-security-report.md](./checkov/infrastructure-security-report.md) |
+| **A5 – AWS Cloud Security Posture Assessment** | Prowler `5.56.0` via IAM Identity Center `ProwlerAudit` (`ap-south-1`) | [prowler/prowler-assessment.md](./prowler/prowler-assessment.md), [prowler/prowler-baseline-assessment.md](./prowler/prowler-baseline-assessment.md) |
+| **A6 – Docker Runtime Hardening Assessment** | Container runtime controls, secrets, network segmentation & E2E checks | [hardening/docker-hardening-assessment.md](./hardening/docker-hardening-assessment.md) |
+
+---
+
+## Raw Evidence Directory Layout (`before/` vs. `after/`)
+
+| Subdirectory | Before Evidence (`reports/before/...`) | After Evidence (`reports/after/...`) |
+|---|---|---|
+| **SAST (`semgrep-*`)** | `reports/before/semgrep-builtin/`, `reports/before/semgrep-custom/` | `reports/after/semgrep-builtin/`, `reports/after/semgrep-custom/` |
+| **Secrets (`trufflehog-*`)** | `reports/before/trufflehog-builtin/`, `reports/before/trufflehog-custom/` | `reports/after/trufflehog-builtin/`, `reports/after/trufflehog-custom/` |
+| **DAST (`zap/`)** | `reports/before/zap/` | `reports/after/zap/` |
+| **Containers (`trivy/`)** | `reports/before/trivy/` (also summarized under `reports/trivy/`) | `reports/after/trivy/` (also summarized under `reports/trivy/`) |
+| **IaC (`checkov/`)** | `reports/before/checkov/` | `reports/after/checkov/` |
+| **Cloud CSPM (`prowler/`)** | `reports/before/prowler/` | `reports/after/prowler/` |
+| **Runtime Hardening (`hardening/`)** | `reports/before/hardening/` | `reports/after/hardening/` |

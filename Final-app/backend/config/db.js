@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { readSecret } from "./secrets.js";
 
 const PLACEHOLDER_URI_PATTERN = /<(username|password|cluster)>|replace_with_/i;
 
@@ -44,9 +45,10 @@ export function validateMongoUri(uri) {
 }
 
 export async function connectDB() {
-  validateMongoUri(process.env.MONGO_URI);
+  const mongoUri = readSecret("mongo_uri", "MONGO_URI");
+  validateMongoUri(mongoUri);
   // DB_NAME keeps the final app's data separate from the initial app's data
   const options = process.env.DB_NAME ? { dbName: process.env.DB_NAME } : {};
-  await mongoose.connect(process.env.MONGO_URI.trim(), options);
+  await mongoose.connect(mongoUri, options);
   console.log("MongoDB connected");
 }

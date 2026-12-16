@@ -3,16 +3,29 @@ services:
     build: ./Final-app/backend
     image: loan-tracker-backend:v1
     restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
     environment:
       PORT: ${PORT:-5001}
-      MONGO_URI: ${MONGO_URI:?Set MONGO_URI in root .env (see .env.example)}
       DB_NAME: ${DB_NAME:-loan_tracker_final}
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in root .env (see .env.example)}
       CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5174}
+    secrets:
+      - jwt_secret
+      - mongo_uri
     expose:
       - "5001"
     networks:
-      - loan-tracker-net
+      - frontend-net
+      - backend-net
     healthcheck:
       test:
         [
@@ -33,14 +46,35 @@ services:
         VITE_API_BASE_URL: /api
     image: loan-tracker-frontend:v1
     restart: unless-stopped
+    user: "101:101"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+      - /var/cache/nginx:rw,noexec,nosuid,size=32m
+      - /var/run:rw,noexec,nosuid,size=4m
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 100
     ports:
       - "127.0.0.1:5174:8080"
     depends_on:
       backend:
         condition: service_healthy
     networks:
-      - loan-tracker-net
+      - frontend-net
 
 networks:
-  loan-tracker-net:
+  frontend-net:
     driver: bridge
+  backend-net:
+    driver: bridge
+
+secrets:
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt
+  mongo_uri:
+    file: ./secrets/mongo_uri.txt

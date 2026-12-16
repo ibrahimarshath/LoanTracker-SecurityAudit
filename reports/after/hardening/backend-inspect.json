@@ -1,0 +1,322 @@
+﻿{
+    "Id":  "007d80ffaed3da917a3d189d1ed63842dcb764d63a3f776e90e3454e737b01b4",
+    "Created":  "2026-12-16T15:39:31.269260587Z",
+    "Path":  "docker-entrypoint.sh",
+    "Args":  [
+                 "node",
+                 "server.js"
+             ],
+    "State":  {
+                  "Status":  "running",
+                  "Running":  true,
+                  "Paused":  false,
+                  "Restarting":  false,
+                  "OOMKilled":  false,
+                  "Dead":  false,
+                  "Pid":  5921,
+                  "ExitCode":  0,
+                  "Error":  "",
+                  "StartedAt":  "2026-12-16T15:39:31.77261869Z",
+                  "FinishedAt":  "0001-01-01T00:00:00Z",
+                  "Health":  {
+                                 "Status":  "healthy",
+                                 "FailingStreak":  0,
+                                 "Log":  [
+                                             {
+                                                 "Start":  "2026-12-16T15:39:37.751132501Z",
+                                                 "End":  "2026-12-16T15:39:39.043850574Z",
+                                                 "ExitCode":  0,
+                                                 "Output":  ""
+                                             }
+                                         ]
+                             }
+              },
+    "Image":  "sha256:d6e8ee73c27c12c7b6a71588b946f99c14da03b70558c5cb6d12bcc2f45ae072",
+    "ResolvConfPath":  "/var/lib/docker/containers/007d80ffaed3da917a3d189d1ed63842dcb764d63a3f776e90e3454e737b01b4/resolv.conf",
+    "HostnamePath":  "/var/lib/docker/containers/007d80ffaed3da917a3d189d1ed63842dcb764d63a3f776e90e3454e737b01b4/hostname",
+    "HostsPath":  "/var/lib/docker/containers/007d80ffaed3da917a3d189d1ed63842dcb764d63a3f776e90e3454e737b01b4/hosts",
+    "LogPath":  "",
+    "Name":  "/loantracker-securityaudit-backend-1",
+    "RestartCount":  0,
+    "Driver":  "overlayfs",
+    "Platform":  "linux",
+    "MountLabel":  "",
+    "ProcessLabel":  "",
+    "AppArmorProfile":  "",
+    "ExecIDs":  null,
+    "HostConfig":  {
+                       "Binds":  null,
+                       "ContainerIDFile":  "",
+                       "LogConfig":  {
+                                         "Type":  "local",
+                                         "Config":  {
+
+                                                    }
+                                     },
+                       "NetworkMode":  "loantracker-securityaudit_backend-net",
+                       "PortBindings":  {
+
+                                        },
+                       "RestartPolicy":  {
+                                             "Name":  "unless-stopped",
+                                             "MaximumRetryCount":  0
+                                         },
+                       "AutoRemove":  false,
+                       "VolumeDriver":  "",
+                       "VolumesFrom":  null,
+                       "ConsoleSize":  [
+                                           0,
+                                           0
+                                       ],
+                       "CapAdd":  null,
+                       "CapDrop":  [
+                                       "ALL"
+                                   ],
+                       "CgroupnsMode":  "private",
+                       "Dns":  null,
+                       "DnsOptions":  null,
+                       "DnsSearch":  null,
+                       "ExtraHosts":  [
+
+                                      ],
+                       "GroupAdd":  null,
+                       "IpcMode":  "private",
+                       "Cgroup":  "",
+                       "Links":  null,
+                       "OomScoreAdj":  0,
+                       "PidMode":  "",
+                       "Privileged":  false,
+                       "PublishAllPorts":  false,
+                       "ReadonlyRootfs":  true,
+                       "SecurityOpt":  [
+                                           "no-new-privileges:true"
+                                       ],
+                       "Tmpfs":  {
+                                     "/tmp":  "rw,noexec,nosuid,size=64m"
+                                 },
+                       "UTSMode":  "",
+                       "UsernsMode":  "",
+                       "ShmSize":  67108864,
+                       "Runtime":  "runc",
+                       "Isolation":  "",
+                       "CpuShares":  0,
+                       "Memory":  268435456,
+                       "NanoCpus":  500000000,
+                       "CgroupParent":  "",
+                       "BlkioWeight":  0,
+                       "BlkioWeightDevice":  null,
+                       "BlkioDeviceReadBps":  null,
+                       "BlkioDeviceWriteBps":  null,
+                       "BlkioDeviceReadIOps":  null,
+                       "BlkioDeviceWriteIOps":  null,
+                       "CpuPeriod":  0,
+                       "CpuQuota":  0,
+                       "CpuRealtimePeriod":  0,
+                       "CpuRealtimeRuntime":  0,
+                       "CpusetCpus":  "",
+                       "CpusetMems":  "",
+                       "Devices":  null,
+                       "DeviceCgroupRules":  null,
+                       "DeviceRequests":  null,
+                       "MemoryReservation":  0,
+                       "MemorySwap":  536870912,
+                       "MemorySwappiness":  null,
+                       "OomKillDisable":  null,
+                       "PidsLimit":  100,
+                       "Ulimits":  null,
+                       "CpuCount":  0,
+                       "CpuPercent":  0,
+                       "IOMaximumIOps":  0,
+                       "IOMaximumBandwidth":  0,
+                       "Mounts":  [
+                                      {
+                                          "Type":  "bind",
+                                          "Source":  "D:\\Cybersec IA\\LoanTracker-SecurityAudit\\secrets\\jwt_secret.txt",
+                                          "Target":  "/run/secrets/jwt_secret",
+                                          "ReadOnly":  true,
+                                          "BindOptions":  {
+
+                                                          }
+                                      },
+                                      {
+                                          "Type":  "bind",
+                                          "Source":  "D:\\Cybersec IA\\LoanTracker-SecurityAudit\\secrets\\mongo_uri.txt",
+                                          "Target":  "/run/secrets/mongo_uri",
+                                          "ReadOnly":  true,
+                                          "BindOptions":  {
+
+                                                          }
+                                      }
+                                  ],
+                       "MaskedPaths":  [
+                                           "/proc/acpi",
+                                           "/proc/asound",
+                                           "/proc/interrupts",
+                                           "/proc/kcore",
+                                           "/proc/keys",
+                                           "/proc/latency_stats",
+                                           "/proc/sched_debug",
+                                           "/proc/scsi",
+                                           "/proc/timer_list",
+                                           "/proc/timer_stats",
+                                           "/sys/devices/virtual/powercap",
+                                           "/sys/firmware"
+                                       ],
+                       "ReadonlyPaths":  [
+                                             "/proc/bus",
+                                             "/proc/fs",
+                                             "/proc/irq",
+                                             "/proc/sys",
+                                             "/proc/sysrq-trigger"
+                                         ]
+                   },
+    "Storage":  {
+                    "RootFS":  {
+                                   "Snapshot":  {
+                                                    "Name":  "overlayfs"
+                                                }
+                               }
+                },
+    "Mounts":  [
+                   {
+                       "Type":  "bind",
+                       "Source":  "D:\\Cybersec IA\\LoanTracker-SecurityAudit\\secrets\\jwt_secret.txt",
+                       "Destination":  "/run/secrets/jwt_secret",
+                       "Mode":  "",
+                       "RW":  false,
+                       "Propagation":  "rprivate"
+                   },
+                   {
+                       "Type":  "bind",
+                       "Source":  "D:\\Cybersec IA\\LoanTracker-SecurityAudit\\secrets\\mongo_uri.txt",
+                       "Destination":  "/run/secrets/mongo_uri",
+                       "Mode":  "",
+                       "RW":  false,
+                       "Propagation":  "rprivate"
+                   }
+               ],
+    "Config":  {
+                   "Hostname":  "007d80ffaed3",
+                   "Domainname":  "",
+                   "User":  "1000:1000",
+                   "AttachStdin":  false,
+                   "AttachStdout":  true,
+                   "AttachStderr":  true,
+                   "ExposedPorts":  {
+                                        "5001/tcp":  {
+
+                                                     }
+                                    },
+                   "Tty":  false,
+                   "OpenStdin":  false,
+                   "StdinOnce":  false,
+                   "Env":  [
+                               "CLIENT_ORIGIN=http://localhost:5174",
+                               "DB_NAME=loan_tracker_final",
+                               "PORT=5001",
+                               "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                               "NODE_VERSION=22.24.0",
+                               "YARN_VERSION=1.22.22"
+                           ],
+                   "Cmd":  [
+                               "node",
+                               "server.js"
+                           ],
+                   "Healthcheck":  {
+                                       "Test":  [
+                                                    "CMD",
+                                                    "node",
+                                                    "-e",
+                                                    "fetch(\u0027http://127.0.0.1:5001/api/health\u0027).then(r=\u003eprocess.exit(r.ok?0:1)).catch(()=\u003eprocess.exit(1))"
+                                                ],
+                                       "Interval":  10000000000,
+                                       "Timeout":  5000000000,
+                                       "StartPeriod":  10000000000,
+                                       "Retries":  5
+                                   },
+                   "Image":  "loan-tracker-backend:v1",
+                   "Volumes":  null,
+                   "WorkingDir":  "/app/Final-app/backend",
+                   "Entrypoint":  [
+                                      "docker-entrypoint.sh"
+                                  ],
+                   "Labels":  {
+                                  "com.docker.compose.config-hash":  "c0b27c531b12dada84657845f7514ad46bda0284b8a126e1c6a6acbf676ccaea",
+                                  "com.docker.compose.container-number":  "1",
+                                  "com.docker.compose.depends_on":  "",
+                                  "com.docker.compose.image":  "sha256:0ebe23f8ded5bdd7a5d1a98c6e51e4744c7801a3502943359333b406d25ed9e6",
+                                  "com.docker.compose.oneoff":  "False",
+                                  "com.docker.compose.project":  "loantracker-securityaudit",
+                                  "com.docker.compose.project.config_files":  "D:\\Cybersec IA\\LoanTracker-SecurityAudit\\compose.yaml",
+                                  "com.docker.compose.project.working_dir":  "D:\\Cybersec IA\\LoanTracker-SecurityAudit",
+                                  "com.docker.compose.service":  "backend",
+                                  "com.docker.compose.version":  "5.8.1"
+                              }
+               },
+    "NetworkSettings":  {
+                            "SandboxID":  "e5bddd98d63497a7f5823dde8188adb24152aefc4b4d2fc4524d07d89e07f786",
+                            "SandboxKey":  "/var/run/docker/netns/e5bddd98d634",
+                            "Ports":  {
+                                          "5001/tcp":  null
+                                      },
+                            "Networks":  {
+                                             "loantracker-securityaudit_backend-net":  {
+                                                                                           "IPAMConfig":  null,
+                                                                                           "Links":  null,
+                                                                                           "Aliases":  [
+                                                                                                           "loantracker-securityaudit-backend-1",
+                                                                                                           "backend"
+                                                                                                       ],
+                                                                                           "DriverOpts":  null,
+                                                                                           "GwPriority":  0,
+                                                                                           "NetworkID":  "dde5efe8943ce28cc407043494f6eb5628068a444a3ac9546f06011e71426678",
+                                                                                           "EndpointID":  "44187cfcebc95e52d6dd879e20988127829687031f13c83de4752ae8fbd68a89",
+                                                                                           "Gateway":  "172.21.0.1",
+                                                                                           "IPAddress":  "172.21.0.3",
+                                                                                           "MacAddress":  "2a:93:e9:fd:ce:78",
+                                                                                           "IPPrefixLen":  16,
+                                                                                           "IPv6Gateway":  "",
+                                                                                           "GlobalIPv6Address":  "",
+                                                                                           "GlobalIPv6PrefixLen":  0,
+                                                                                           "DNSNames":  [
+                                                                                                            "loantracker-securityaudit-backend-1",
+                                                                                                            "backend",
+                                                                                                            "007d80ffaed3"
+                                                                                                        ]
+                                                                                       },
+                                             "loantracker-securityaudit_frontend-net":  {
+                                                                                            "IPAMConfig":  null,
+                                                                                            "Links":  null,
+                                                                                            "Aliases":  [
+                                                                                                            "loantracker-securityaudit-backend-1",
+                                                                                                            "backend"
+                                                                                                        ],
+                                                                                            "DriverOpts":  null,
+                                                                                            "GwPriority":  0,
+                                                                                            "NetworkID":  "59790a4307e103c2d92b5a5aac9cee65556f5587f300c67f7f5c9e74638eff4c",
+                                                                                            "EndpointID":  "3d4e16c09ecaa4ebf359c50fdd6c38181039441427e224208847c825a666439c",
+                                                                                            "Gateway":  "172.20.0.1",
+                                                                                            "IPAddress":  "172.20.0.2",
+                                                                                            "MacAddress":  "a2:fd:ab:d5:c4:3d",
+                                                                                            "IPPrefixLen":  16,
+                                                                                            "IPv6Gateway":  "",
+                                                                                            "GlobalIPv6Address":  "",
+                                                                                            "GlobalIPv6PrefixLen":  0,
+                                                                                            "DNSNames":  [
+                                                                                                             "loantracker-securityaudit-backend-1",
+                                                                                                             "backend",
+                                                                                                             "007d80ffaed3"
+                                                                                                         ]
+                                                                                        }
+                                         }
+                        },
+    "ImageManifestDescriptor":  {
+                                    "mediaType":  "application/vnd.oci.image.manifest.v1+json",
+                                    "digest":  "sha256:0ebe23f8ded5bdd7a5d1a98c6e51e4744c7801a3502943359333b406d25ed9e6",
+                                    "size":  2007,
+                                    "platform":  {
+                                                     "architecture":  "amd64",
+                                                     "os":  "linux"
+                                                 }
+                                }
+}

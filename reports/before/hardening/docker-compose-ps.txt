@@ -1,0 +1,3 @@
+﻿NAME                                   IMAGE                      COMMAND                  SERVICE    CREATED      STATUS                             PORTS
+loantracker-securityaudit-backend-1    loan-tracker-backend:v1    "docker-entrypoint.s…"   backend    6 days ago   Up 17 seconds (health: starting)   5001/tcp
+loantracker-securityaudit-frontend-1   loan-tracker-frontend:v1   "/docker-entrypoint.…"   frontend   6 days ago   Up About a minute (healthy)        127.0.0.1:5174->8080/tcp

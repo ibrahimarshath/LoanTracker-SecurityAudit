@@ -1,30 +1,34 @@
-# Loan Application Tracker - Final (Remediated)
+# LoanTracker Final-app
 
-Same features as `Initial-app`, with the security weaknesses fixed.
-Runs on its own ports and its own database so it can run next to the initial app.
+Security-hardened version of the MERN Loan Application Tracker, serving as the single CI-monitored and containerized production stack (backend on internal port `5001`, frontend Nginx proxy on `http://127.0.0.1:5174`).
 
-| | Initial-app | Final-app |
-|---|---|---|
-| Backend | 5000 | 5001 |
-| Frontend | 5173 | 5174 |
-| Database | `loan_tracker` | `loan_tracker_final` (set by `DB_NAME` in `backend/.env`) |
+---
 
-## Run
+## Security Improvements Over `Initial-app`
+
+1. **Runtime Secret Management:** `JWT_SECRET` and `MONGO_URI` are read via `backend/config/secrets.js` from Docker Compose `/run/secrets/` (`jwt_secret`, `mongo_uri`) with safe fallback to `.env` / environment variables for local development and CI—removing hardcoded secrets from code and omitting secrets from container environment metadata.
+2. **Cookie-Based JWT Sessions:** JWTs are issued with `HttpOnly`, `SameSite=Strict`, and `Secure` cookie attributes rather than storing tokens in browser `localStorage`, verified explicitly with `HS256`.
+3. **NoSQL Injection & Mass-Assignment Prevention:** Strong request type validation rejects query-operator objects (`$gt`, `$ne`) and enforces allowlisted Loan application fields (`applicantName`, `amount`, `purpose`, `income`).
+4. **Object-Level Authorization (IDOR Fix):** `GET`, `PUT`, and `DELETE` endpoints under `/api/loans/:id` validate ObjectIds and scope queries by `{ _id, createdBy: req.user.id }`.
+5. **Security Headers, Rate Limiting & Error Hygiene:** `helmet()`, strict `CLIENT_ORIGIN` CORS, JSON `10kb` payload limit, `express-rate-limit` on `/api/auth`, sanitized generic error responses, and hardened Nginx response headers (`CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`).
+
+---
+
+## Running Locally vs. Hardened Docker Compose
+
+### Option A: Hardened Docker Compose (Recommended)
+From the repository root (`LoanTracker-SecurityAudit/`):
+1. Populate root `.env` (from `.env.example`) AND gitignored secret files `secrets/jwt_secret.txt` and `secrets/mongo_uri.txt`.
+2. Build and launch non-root, read-only containers (`cap_drop: ALL`, `no-new-privileges:true`, bounded `tmpfs`/CPU/memory/PIDs, segmented `frontend-net` and `backend-net`):
+   ```bash
+   docker compose up -d --build
+   ```
+3. Access the UI and proxied health endpoint at `http://localhost:5174` and `http://localhost:5174/api/health`.
+
+### Option B: Local Node Processes
+From the repository root:
 ```bash
-cd backend  && npm install && npm run dev
-cd frontend && npm install && npm run serve    # production build on http://localhost:5174 (use this for ZAP)
-# or: npm run dev                              # development server on http://localhost:5174
+npm run install:all
+npm run final:backend   # http://localhost:5001 (reads Final-app/backend/.env)
+npm run final:serve     # http://localhost:5174 (Vite production build)
 ```
-
-## Fixes applied
-| # | Weakness (initial) | Fix (final) |
-|---|---|---|
-| 1 | Hardcoded JWT secret | `process.env.JWT_SECRET`; app refuses to start without it; HS256 pinned |
-| 2 | `create(req.body)` mass assignment | Field allowlist and type validation; `status` cannot be set by the client |
-| 3 | Get/update/delete by id only (IDOR) | Queries include `createdBy: req.user.id`; invalid ids return 404 |
-| 4 | Stack trace in 500 responses | Generic message; details logged server-side only |
-| 5 | Missing frontend security headers | CSP, X-Frame-Options, nosniff, HSTS, Referrer/Permissions/Cross-Origin policies, Cache-Control (`vite.config.js`) |
-| 6 | No headers on API | `helmet()` |
-| 7 | Operator objects could reach the login query | Type checks on email and password |
-| 8 | Unlimited login attempts | `express-rate-limit` on register and login |
-| 9 | Fake secrets in `deploy/` notes (Initial only) | Removed; no secrets in the repo |

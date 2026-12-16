@@ -1,0 +1,49 @@
+﻿=== DOCKER COMPOSE PS ===
+NAME                                   IMAGE                      COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+loantracker-securityaudit-backend-1    loan-tracker-backend:v1    "docker-entrypoint.s…"   backend    16 seconds ago   Up 16 seconds (healthy)   5001/tcp
+loantracker-securityaudit-frontend-1   loan-tracker-frontend:v1   "/docker-entrypoint.…"   frontend   16 seconds ago   Up 8 seconds (healthy)    127.0.0.1:5174->8080/tcp
+
+=== BACKEND SECURITY INSPECT ===
+Name=/loantracker-securityaudit-backend-1 User=1000:1000 ReadonlyRootfs=True Memory=268435456 NanoCpus=500000000 PidsLimit=100 CapDrop=ALL SecurityOpt=no-new-privileges:true Networks=loantracker-securityaudit_backend-net,loantracker-securityaudit_frontend-net EnvKeys=[CLIENT_ORIGIN, DB_NAME, PORT, PATH, NODE_VERSION, YARN_VERSION]
+
+=== FRONTEND SECURITY INSPECT ===
+Name=/loantracker-securityaudit-frontend-1 User=101:101 ReadonlyRootfs=True Memory=134217728 NanoCpus=250000000 PidsLimit=100 CapDrop=ALL SecurityOpt=no-new-privileges:true Networks=loantracker-securityaudit_frontend-net PortBindings={"8080/tcp":[{"HostIp":"127.0.0.1","HostPort":"5174"}]}
+
+=== BACKEND RUNTIME CHECKS ===
+node
+uid=1000(node) gid=1000(node) groups=1000(node)
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+total 0
+-rwxrwxrwx    1 root     root            64 Dec 16 15:31 jwt_secret
+-rwxrwxrwx    1 root     root            55 Dec 16 15:39 mongo_uri
+BACKEND_ROOTFS_READONLY_CONFIRMED
+BACKEND_TMPFS_WRITABLE
+
+=== FRONTEND RUNTIME CHECKS ===
+nginx
+uid=101(nginx) gid=101(nginx) groups=101(nginx)
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+FRONTEND_ROOTFS_READONLY_CONFIRMED
+FRONTEND_TMPFS_WRITABLE
+
+=== FUNCTIONAL E2E TESTS (VIA HARDENED NGINX + BACKEND) ===
+GET / -> 200 XFrame=DENY XContent=nosniff
+GET /api/health -> 200 {"status":"ok"}
+GET /api/loans (unauth) -> 401
+POST /api/auth/register -> 201
+POST /api/auth/login -> 200 CookieFlags(HttpOnly,Secure,SameSite=Strict)=true
+GET /api/auth/me -> 200
+POST /api/loans -> 201 id=6b22b0c8e6a29ff3229230cf status=pending
+GET /api/loans -> 200 count=1
+GET /api/loans/6b22b0c8e6a29ff3229230cf -> 200
+PUT /api/loans/6b22b0c8e6a29ff3229230cf -> 200 amount=26000
+DELETE /api/loans/6b22b0c8e6a29ff3229230cf -> 200
+POST /api/auth/logout -> 200 CookieCleared=true

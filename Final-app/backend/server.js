@@ -4,6 +4,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { connectDB, sanitizeMongoError, validateMongoUri } from "./config/db.js";
+import { readSecret } from "./config/secrets.js";
 import authRoutes from "./routes/auth.js";
 import loanRoutes from "./routes/loans.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
@@ -13,20 +14,21 @@ function isPlaceholderSecret(value) {
   return /^(replace_with_|your_|changeme)/i.test(trimmed) || trimmed.includes("<") || trimmed.includes(">");
 }
 
-const jwtSecret = process.env.JWT_SECRET;
-if (!jwtSecret || !jwtSecret.trim()) {
+const jwtSecret = readSecret("jwt_secret", "JWT_SECRET");
+if (!jwtSecret) {
   console.error(
-    "JWT_SECRET is missing. Set a strong random secret in root .env (Docker Compose) or Final-app/backend/.env (local)."
+    "JWT_SECRET is missing. Provide /run/secrets/jwt_secret (Docker Compose) or JWT_SECRET in .env (local)."
   );
   process.exit(1);
 }
 if (isPlaceholderSecret(jwtSecret)) {
-  console.error("JWT_SECRET is still using a placeholder value. Replace it in .env with a real random secret.");
+  console.error("JWT_SECRET is still using a placeholder value. Replace it with a real random secret.");
   process.exit(1);
 }
 
+const mongoUri = readSecret("mongo_uri", "MONGO_URI");
 try {
-  validateMongoUri(process.env.MONGO_URI);
+  validateMongoUri(mongoUri);
 } catch (err) {
   console.error("Invalid database configuration:", err.message);
   process.exit(1);
@@ -51,7 +53,7 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5001;
 
-if (process.env.MONGO_URI.trim().toLowerCase().startsWith("mongodb+srv://")) {
+if (mongoUri.toLowerCase().startsWith("mongodb+srv://")) {
   dns.setServers(["8.8.8.8", "8.8.4.4"]);
 }
 

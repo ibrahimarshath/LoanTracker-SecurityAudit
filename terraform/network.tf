@@ -1,3 +1,11 @@
+locals {
+  vpc_prefix_len     = tonumber(split("/", var.vpc_cidr)[1])
+  public_prefix_len  = tonumber(split("/", var.public_subnet_cidr)[1])
+  private_prefix_len = tonumber(split("/", var.private_subnet_cidr)[1])
+  overlap_prefix_len = min(local.public_prefix_len, local.private_prefix_len)
+  subnets_overlap    = cidrhost("${cidrhost(var.public_subnet_cidr, 0)}/${local.overlap_prefix_len}", 0) == cidrhost("${cidrhost(var.private_subnet_cidr, 0)}/${local.overlap_prefix_len}", 0)
+}
+
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
@@ -42,6 +50,9 @@ resource "aws_iam_role" "vpc_flow_logs" {
         Condition = {
           StringEquals = {
             "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+          ArnLike = {
+            "aws:SourceArn" = "arn:aws:ec2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:*"
           }
         }
       }
@@ -97,6 +108,13 @@ resource "aws_subnet" "public" {
   availability_zone       = var.availability_zone
   map_public_ip_on_launch = false
 
+  lifecycle {
+    precondition {
+      condition     = local.public_prefix_len > local.vpc_prefix_len && cidrhost("${cidrhost(var.public_subnet_cidr, 0)}/${local.vpc_prefix_len}", 0) == cidrhost(var.vpc_cidr, 0) && !local.subnets_overlap
+      error_message = "public_subnet_cidr must be strictly contained inside var.vpc_cidr and must not overlap private_subnet_cidr."
+    }
+  }
+
   tags = {
     Name = "${var.project_name}-${var.environment}-public-subnet"
     Tier = "public"
@@ -108,6 +126,13 @@ resource "aws_subnet" "private" {
   cidr_block              = var.private_subnet_cidr
   availability_zone       = var.availability_zone
   map_public_ip_on_launch = false
+
+  lifecycle {
+    precondition {
+      condition     = local.private_prefix_len > local.vpc_prefix_len && cidrhost("${cidrhost(var.private_subnet_cidr, 0)}/${local.vpc_prefix_len}", 0) == cidrhost(var.vpc_cidr, 0) && !local.subnets_overlap
+      error_message = "private_subnet_cidr must be strictly contained inside var.vpc_cidr and must not overlap public_subnet_cidr."
+    }
+  }
 
   tags = {
     Name = "${var.project_name}-${var.environment}-private-subnet"
@@ -214,12 +239,115 @@ resource "aws_network_acl_rule" "public_ephemeral_egress" {
   to_port        = 65535
 }
 
-# Free Gateway VPC Endpoint so private EC2 reaches S3 on the private AWS network with $0 endpoint cost.
+# Dedicated $0 Network ACL for private subnet instead of relying on open VPC default NACL.
+resource "aws_network_acl" "private_nacl" {
+  vpc_id     = aws_vpc.main.id
+  subnet_ids = [aws_subnet.private.id]
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-private-nacl"
+  }
+}
+
+resource "aws_network_acl_rule" "private_vpc_https_ingress" {
+  network_acl_id = aws_network_acl.private_nacl.id
+  rule_number    = 100
+  egress         = false
+  protocol       = "tcp"
+  rule_action    = "allow"
+  cidr_block     = var.vpc_cidr
+  from_port      = 443
+  to_port        = 443
+}
+
+resource "aws_network_acl_rule" "private_ephemeral_ingress" {
+  network_acl_id = aws_network_acl.private_nacl.id
+  rule_number    = 120
+  egress         = false
+  protocol       = "tcp"
+  rule_action    = "allow"
+  cidr_block     = "0.0.0.0/0"
+  from_port      = 32768
+  to_port        = 65535
+}
+
+resource "aws_network_acl_rule" "private_https_egress" {
+  network_acl_id = aws_network_acl.private_nacl.id
+  rule_number    = 100
+  egress         = true
+  protocol       = "tcp"
+  rule_action    = "allow"
+  cidr_block     = "0.0.0.0/0"
+  from_port      = 443
+  to_port        = 443
+}
+
+resource "aws_network_acl_rule" "private_mongodb_egress" {
+  network_acl_id = aws_network_acl.private_nacl.id
+  rule_number    = 110
+  egress         = true
+  protocol       = "tcp"
+  rule_action    = "allow"
+  cidr_block     = "0.0.0.0/0"
+  from_port      = 27017
+  to_port        = 27017
+}
+
+resource "aws_network_acl_rule" "private_ephemeral_egress" {
+  network_acl_id = aws_network_acl.private_nacl.id
+  rule_number    = 120
+  egress         = true
+  protocol       = "tcp"
+  rule_action    = "allow"
+  cidr_block     = "0.0.0.0/0"
+  from_port      = 32768
+  to_port        = 65535
+}
+
+# Free Gateway VPC Endpoint scoped strictly to LoanTracker bucket + read-only regional AWS OS repo, SSM Agent, and ECR S3 buckets ($0 cost).
 resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.aws_region}.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = [aws_route_table.private.id]
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowLoanTrackerBucketOnly"
+        Effect    = "Allow"
+        Principal = "*"
+        Action = [
+          "s3:ListBucket",
+          "s3:GetObject",
+          "s3:PutObject"
+        ]
+        Resource = [
+          aws_s3_bucket.documents.arn,
+          "${aws_s3_bucket.documents.arn}/*"
+        ]
+        Condition = {
+          StringEquals = {
+            "aws:PrincipalAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      },
+      {
+        Sid       = "AllowAwsRegionRepoSsmEcrRead"
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = ["s3:GetObject"]
+        Resource = [
+          "arn:aws:s3:::al2023-repos-${var.aws_region}-*/*",
+          "arn:aws:s3:::amazonlinux-2-repos-${var.aws_region}/*",
+          "arn:aws:s3:::aws-ssm-${var.aws_region}/*",
+          "arn:aws:s3:::patch-baseline-snapshot-${var.aws_region}/*",
+          "arn:aws:s3:::prod-${var.aws_region}-starport-layer-bucket/*"
+        ]
+      }
+    ]
+  })
 
   tags = {
     Name = "${var.project_name}-${var.environment}-s3-gateway-endpoint"

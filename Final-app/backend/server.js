@@ -53,8 +53,13 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5001;
 
-if (mongoUri.toLowerCase().startsWith("mongodb+srv://")) {
-  dns.setServers(["8.8.8.8", "8.8.4.4"]);
+// Prefer system/AWS VPC-provided DNS resolver (.2 in VPC); allow explicit opt-in override only if needed locally.
+const customDnsServers = (process.env.DNS_SERVERS || "")
+  .split(",")
+  .map((entry) => entry.trim())
+  .filter(Boolean);
+if (customDnsServers.length > 0 && mongoUri.toLowerCase().startsWith("mongodb+srv://")) {
+  dns.setServers(customDnsServers);
 }
 
 connectDB()

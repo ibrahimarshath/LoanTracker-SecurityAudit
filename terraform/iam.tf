@@ -23,7 +23,7 @@ resource "aws_iam_role_policy" "app_policy" {
   name = "${var.project_name}-${var.environment}-app-policy"
   role = aws_iam_role.app_role.id
 
-  # Least-privilege resource scoping to the LoanTracker S3 documents bucket ARN (CKV_AWS_355).
+  # Least-privilege resource scoping strictly to LoanTracker S3 bucket and objects (CKV_AWS_355).
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -31,6 +31,11 @@ resource "aws_iam_role_policy" "app_policy" {
         Effect   = "Allow"
         Action   = ["s3:ListBucket"]
         Resource = aws_s3_bucket.documents.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = "${aws_s3_bucket.documents.arn}/*"
       }
     ]
   })

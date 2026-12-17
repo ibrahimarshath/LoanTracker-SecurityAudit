@@ -1,15 +1,21 @@
-# Copy this file to terraform.tfvars (gitignored) and replace with your own safe values.
-# Never put AWS access keys or secret keys in .tfvars files.
+# Copy this file to terraform.tfvars (gitignored) before any future deployment.
+# Never commit real public IPs, AWS account-specific secrets, or access keys.
 
-aws_region          = "us-east-1"
-project_name        = "loantracker"
-environment         = "dev"
-vpc_cidr            = "10.0.0.0/16"
-public_subnet_cidr  = "10.0.1.0/24"
-private_subnet_cidr = "10.0.2.0/24"
-availability_zone   = "us-east-1a"
-ec2_ami             = "ami-0c02fb55956c7d316"
-ec2_instance_type   = "t3.micro"
-ssh_trusted_cidr    = "203.0.113.10/32"
-app_trusted_cidr    = "203.0.113.10/32"
-s3_bucket_name      = "loantracker-dev-documents-replace-me"
+aws_region                    = "ap-south-1"
+project_name                  = "loantracker"
+environment                   = "dev"
+vpc_cidr                      = "10.0.0.0/16"
+public_subnet_cidr            = "10.0.1.0/24"
+private_subnet_cidr           = "10.0.2.0/24"
+availability_zone             = "ap-south-1a"
+ec2_ami                       = "" # Auto-resolves latest Amazon Linux 2023 x86_64 AMI in aws_region
+ec2_instance_type             = "t3.micro"
+enable_termination_protection = true
+vpc_flow_log_retention_days   = 365 # Set to 7 or 30 in student sandboxes to reduce CloudWatch storage cost
+
+# Provide your real public IPv4 /32 CIDR before enabling SSH or HTTPS ingress:
+# ssh_trusted_cidr = "x.x.x.x/32"
+# app_trusted_cidr = "x.x.x.x/32"
+
+# Optional override; leave empty to generate <project>-<env>-documents-<account>-<region>:
+s3_bucket_name = ""

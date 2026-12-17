@@ -17,10 +17,10 @@ resource "aws_default_security_group" "default" {
   }
 }
 
-# Capture VPC flow logs in CloudWatch for traffic auditing (CKV2_AWS_11).
+# Capture VPC flow logs in CloudWatch with configurable retention to avoid unbounded storage cost (CKV2_AWS_11).
 resource "aws_cloudwatch_log_group" "vpc_flow_logs" {
   name              = "/aws/vpc/${var.project_name}-${var.environment}-flow-logs"
-  retention_in_days = 365
+  retention_in_days = var.vpc_flow_log_retention_days
 
   tags = {
     Name = "${var.project_name}-${var.environment}-vpc-flow-logs"
@@ -39,6 +39,11 @@ resource "aws_iam_role" "vpc_flow_logs" {
           Service = "vpc-flow-logs.amazonaws.com"
         }
         Action = "sts:AssumeRole"
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
       }
     ]
   })
@@ -151,8 +156,10 @@ resource "aws_network_acl" "public_nacl" {
   }
 }
 
-# Restrict SSH ingress at the public NACL boundary to the trusted administrator CIDR (CKV_AWS_232).
+# Created only when operator supplies a verified trusted CIDR (fail-closed default).
 resource "aws_network_acl_rule" "public_ssh_ingress" {
+  count = var.ssh_trusted_cidr != null ? 1 : 0
+
   network_acl_id = aws_network_acl.public_nacl.id
   rule_number    = 100
   egress         = false
@@ -164,6 +171,8 @@ resource "aws_network_acl_rule" "public_ssh_ingress" {
 }
 
 resource "aws_network_acl_rule" "public_https_ingress" {
+  count = var.app_trusted_cidr != null ? 1 : 0
+
   network_acl_id = aws_network_acl.public_nacl.id
   rule_number    = 120
   egress         = false
@@ -183,4 +192,37 @@ resource "aws_network_acl_rule" "public_egress" {
   cidr_block     = "0.0.0.0/0"
   from_port      = 443
   to_port        = 443
+}
+
+resource "aws_network_acl_rule" "public_mongodb_egress" {
+  network_acl_id = aws_network_acl.public_nacl.id
+  rule_number    = 110
+  egress         = true
+  protocol       = "tcp"
+  rule_action    = "allow"
+  cidr_block     = "0.0.0.0/0"
+  from_port      = 27017
+  to_port        = 27017
+}
+
+resource "aws_network_acl_rule" "public_ephemeral_ingress" {
+  network_acl_id = aws_network_acl.public_nacl.id
+  rule_number    = 140
+  egress         = false
+  protocol       = "tcp"
+  rule_action    = "allow"
+  cidr_block     = "0.0.0.0/0"
+  from_port      = 32768
+  to_port        = 65535
+}
+
+resource "aws_network_acl_rule" "public_ephemeral_egress" {
+  network_acl_id = aws_network_acl.public_nacl.id
+  rule_number    = 140
+  egress         = true
+  protocol       = "tcp"
+  rule_action    = "allow"
+  cidr_block     = "0.0.0.0/0"
+  from_port      = 32768
+  to_port        = 65535
 }

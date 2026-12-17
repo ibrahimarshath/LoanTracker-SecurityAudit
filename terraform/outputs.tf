@@ -1,3 +1,18 @@
+output "aws_region" {
+  description = "Configured AWS deployment region."
+  value       = var.aws_region
+}
+
+output "availability_zone" {
+  description = "Configured Availability Zone used by VPC subnets."
+  value       = var.availability_zone
+}
+
+output "resolved_ec2_ami" {
+  description = "Resolved EC2 AMI ID (region-matched Amazon Linux 2023 or explicit override)."
+  value       = local.resolved_ec2_ami
+}
+
 output "vpc_id" {
   description = "ID of the LoanTracker VPC."
   value       = aws_vpc.main.id

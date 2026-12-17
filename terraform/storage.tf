@@ -1,5 +1,9 @@
+locals {
+  resolved_s3_bucket_name = var.s3_bucket_name != "" ? var.s3_bucket_name : "${var.project_name}-${var.environment}-documents-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
+}
+
 resource "aws_s3_bucket" "documents" {
-  bucket = var.s3_bucket_name
+  bucket = local.resolved_s3_bucket_name
 
   tags = {
     Name    = "${var.project_name}-${var.environment}-documents"
@@ -40,5 +44,24 @@ resource "aws_s3_bucket_versioning" "documents" {
 
   versioning_configuration {
     status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "documents" {
+  bucket = aws_s3_bucket.documents.id
+
+  rule {
+    id     = "cleanup-noncurrent-and-multipart"
+    status = "Enabled"
+
+    filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 90
+    }
   }
 }

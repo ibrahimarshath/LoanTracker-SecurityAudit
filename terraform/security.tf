@@ -8,20 +8,24 @@ resource "aws_security_group" "app_host" {
   }
 }
 
-# Restrict administrative SSH strictly to the operator's trusted CIDR (CKV_AWS_24).
+# Created only when ssh_trusted_cidr is explicitly set (fail-closed by default).
 resource "aws_vpc_security_group_ingress_rule" "ssh_admin" {
+  count = var.ssh_trusted_cidr != null ? 1 : 0
+
   security_group_id = aws_security_group.app_host.id
-  description       = "Allow SSH (TCP 22) exclusively from trusted administrator CIDR."
+  description       = "Allow SSH (TCP 22) exclusively from operator's trusted CIDR."
   cidr_ipv4         = var.ssh_trusted_cidr
   from_port         = 22
   to_port           = 22
   ip_protocol       = "tcp"
 }
 
-# Expose HTTPS (443) for future TLS reverse proxy; backend API port 5001 stays internal to localhost/Docker network.
+# Created only when app_trusted_cidr is explicitly set; backend port 5001 stays internal to Docker.
 resource "aws_vpc_security_group_ingress_rule" "https_app" {
+  count = var.app_trusted_cidr != null ? 1 : 0
+
   security_group_id = aws_security_group.app_host.id
-  description       = "Allow HTTPS (TCP 443) from configurable trusted CIDR for TLS frontend access."
+  description       = "Allow HTTPS (TCP 443) from configured trusted CIDR for TLS frontend access."
   cidr_ipv4         = var.app_trusted_cidr
   from_port         = 443
   to_port           = 443

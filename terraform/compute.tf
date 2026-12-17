@@ -1,5 +1,29 @@
+data "aws_ami" "amazon_linux_2023" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023*-x86_64"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
+
+  filter {
+    name   = "root-device-type"
+    values = ["ebs"]
+  }
+}
+
+locals {
+  resolved_ec2_ami = var.ec2_ami != "" ? var.ec2_ami : data.aws_ami.amazon_linux_2023.id
+}
+
 resource "aws_instance" "app_server" {
-  ami                         = var.ec2_ami
+  ami                         = local.resolved_ec2_ami
   instance_type               = var.ec2_instance_type
   subnet_id                   = aws_subnet.public.id
   vpc_security_group_ids      = [aws_security_group.app_host.id]
@@ -7,6 +31,7 @@ resource "aws_instance" "app_server" {
   associate_public_ip_address = false
   ebs_optimized               = true
   monitoring                  = true
+  disable_api_termination     = var.enable_termination_protection
 
   metadata_options {
     http_endpoint               = "enabled"

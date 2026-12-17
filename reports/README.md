@@ -8,7 +8,7 @@ Central index of all Sprint 1 and Sprint 2 security assessment outputs for **Loa
 
 | Deliverable / Artefact | Tool / Scope | Report File |
 |---|---|---|
-| **Consolidated Executive Report (Sprint 1 + A1–A6)** | End-to-End SAST, DAST, Secrets, Container, IaC, Cloud & Hardening | [Assessment_Report.md](./Assessment_Report.md) |
+| **Consolidated Executive Report (Sprint 1 + A1–A7)** | End-to-End SAST, DAST, Secrets, Container, IaC, Cloud & Hardening (`A1`–`A7` labels) | [Assessment_Report.md](./Assessment_Report.md) |
 | **A2 – Container Vulnerability Assessment** | Trivy `0.77.0` (Images, FS dependencies, Secrets, Dockerfiles) | [trivy/vulnerability-assessment.md](./trivy/vulnerability-assessment.md) |
 | **A3 – Terraform Validation Metadata** | Terraform `v1.17.3` (`hashicorp/aws v6.75.0`) offline validation | [terraform/validation.json](./terraform/validation.json), [terraform/version.txt](./terraform/version.txt) |
 | **A4 – Infrastructure Security Assessment** | Checkov `3.4.15` against `terraform/` (Before & After) | [checkov/infrastructure-security-report.md](./checkov/infrastructure-security-report.md) |

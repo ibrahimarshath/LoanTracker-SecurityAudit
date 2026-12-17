@@ -9,7 +9,7 @@ By Prisma Cloud | version: 3.4.15
 
 terraform scan results:
 
-Passed checks: 52, Failed checks: 1, Skipped checks: 0
+Passed checks: 50, Failed checks: 1, Skipped checks: 0
 
 Check: CKV_AWS_66: "Ensure that CloudWatch Log Group specifies retention days"
 	PASSED for resource: aws_cloudwatch_log_group.vpc_flow_logs
@@ -71,112 +71,92 @@ Check: CKV_AWS_130: "Ensure VPC subnets do not assign public IP by default"
 	File: /network.tf:106-116
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-vpc-subnets-do-not-assign-public-ip-by-default
 Check: CKV_AWS_231: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 3389"
-	PASSED for resource: aws_network_acl_rule.public_ssh_ingress[0]
+	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
 	File: /network.tf:160-171
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-3389
 Check: CKV_AWS_229: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21"
-	PASSED for resource: aws_network_acl_rule.public_ssh_ingress[0]
+	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
 	File: /network.tf:160-171
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-21
 Check: CKV_AWS_232: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 22"
-	PASSED for resource: aws_network_acl_rule.public_ssh_ingress[0]
+	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
 	File: /network.tf:160-171
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-22
 Check: CKV_AWS_230: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 20"
-	PASSED for resource: aws_network_acl_rule.public_ssh_ingress[0]
+	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
 	File: /network.tf:160-171
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-20
 Check: CKV_AWS_352: "Ensure NACL ingress does not allow all Ports"
-	PASSED for resource: aws_network_acl_rule.public_ssh_ingress[0]
+	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
 	File: /network.tf:160-171
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/bc-aws-352
 Check: CKV_AWS_231: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 3389"
-	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
-	File: /network.tf:173-184
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-3389
-Check: CKV_AWS_229: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21"
-	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
-	File: /network.tf:173-184
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-21
-Check: CKV_AWS_232: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 22"
-	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
-	File: /network.tf:173-184
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-22
-Check: CKV_AWS_230: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 20"
-	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
-	File: /network.tf:173-184
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-20
-Check: CKV_AWS_352: "Ensure NACL ingress does not allow all Ports"
-	PASSED for resource: aws_network_acl_rule.public_https_ingress[0]
-	File: /network.tf:173-184
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/bc-aws-352
-Check: CKV_AWS_231: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 3389"
 	PASSED for resource: aws_network_acl_rule.public_egress
-	File: /network.tf:186-195
+	File: /network.tf:173-182
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-3389
 Check: CKV_AWS_229: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21"
 	PASSED for resource: aws_network_acl_rule.public_egress
-	File: /network.tf:186-195
+	File: /network.tf:173-182
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-21
 Check: CKV_AWS_232: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 22"
 	PASSED for resource: aws_network_acl_rule.public_egress
-	File: /network.tf:186-195
+	File: /network.tf:173-182
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-22
 Check: CKV_AWS_230: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 20"
 	PASSED for resource: aws_network_acl_rule.public_egress
-	File: /network.tf:186-195
+	File: /network.tf:173-182
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-20
 Check: CKV_AWS_231: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 3389"
 	PASSED for resource: aws_network_acl_rule.public_mongodb_egress
-	File: /network.tf:197-206
+	File: /network.tf:184-193
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-3389
 Check: CKV_AWS_229: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21"
 	PASSED for resource: aws_network_acl_rule.public_mongodb_egress
-	File: /network.tf:197-206
+	File: /network.tf:184-193
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-21
 Check: CKV_AWS_232: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 22"
 	PASSED for resource: aws_network_acl_rule.public_mongodb_egress
-	File: /network.tf:197-206
+	File: /network.tf:184-193
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-22
 Check: CKV_AWS_230: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 20"
 	PASSED for resource: aws_network_acl_rule.public_mongodb_egress
-	File: /network.tf:197-206
+	File: /network.tf:184-193
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-20
 Check: CKV_AWS_231: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 3389"
 	PASSED for resource: aws_network_acl_rule.public_ephemeral_ingress
-	File: /network.tf:208-217
+	File: /network.tf:195-204
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-3389
 Check: CKV_AWS_229: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21"
 	PASSED for resource: aws_network_acl_rule.public_ephemeral_ingress
-	File: /network.tf:208-217
+	File: /network.tf:195-204
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-21
 Check: CKV_AWS_232: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 22"
 	PASSED for resource: aws_network_acl_rule.public_ephemeral_ingress
-	File: /network.tf:208-217
+	File: /network.tf:195-204
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-22
 Check: CKV_AWS_230: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 20"
 	PASSED for resource: aws_network_acl_rule.public_ephemeral_ingress
-	File: /network.tf:208-217
+	File: /network.tf:195-204
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-20
 Check: CKV_AWS_352: "Ensure NACL ingress does not allow all Ports"
 	PASSED for resource: aws_network_acl_rule.public_ephemeral_ingress
-	File: /network.tf:208-217
+	File: /network.tf:195-204
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/bc-aws-352
 Check: CKV_AWS_231: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 3389"
 	PASSED for resource: aws_network_acl_rule.public_ephemeral_egress
-	File: /network.tf:219-228
+	File: /network.tf:206-215
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-3389
 Check: CKV_AWS_229: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21"
 	PASSED for resource: aws_network_acl_rule.public_ephemeral_egress
-	File: /network.tf:219-228
+	File: /network.tf:206-215
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-21
 Check: CKV_AWS_232: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 22"
 	PASSED for resource: aws_network_acl_rule.public_ephemeral_egress
-	File: /network.tf:219-228
+	File: /network.tf:206-215
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-22
 Check: CKV_AWS_230: "Ensure no NACL allow ingress from 0.0.0.0:0 to port 20"
 	PASSED for resource: aws_network_acl_rule.public_ephemeral_egress
-	File: /network.tf:219-228
+	File: /network.tf:206-215
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nacl-does-not-allow-ingress-from-00000-to-port-20
 Check: CKV2_AWS_44: "Ensure AWS route table with VPC peering does not contain routes overly permissive to all traffic"
 	PASSED for resource: aws_route_table.public
@@ -190,6 +170,14 @@ Check: CKV2_AWS_44: "Ensure AWS route table with VPC peering does not contain ro
 	PASSED for resource: aws_route_table.private
 	File: /network.tf:137-143
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-route-table-with-vpc-peering-does-not-contain-routes-overly-permissive-to-all-traffic
+Check: CKV2_AWS_44: "Ensure AWS route table with VPC peering does not contain routes overly permissive to all traffic"
+	PASSED for resource: aws_route.private_nat
+	File: /network.tf:269-275
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-route-table-with-vpc-peering-does-not-contain-routes-overly-permissive-to-all-traffic
+Check: CKV2_AWS_19: "Ensure that all EIP addresses allocated to a VPC are attached to EC2 instances"
+	PASSED for resource: aws_eip.nat
+	File: /network.tf:246-254
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-that-all-eip-addresses-allocated-to-a-vpc-are-attached-to-ec2-instances
 Check: CKV2_AWS_11: "Ensure VPC flow logging is enabled in all VPCs"
 	PASSED for resource: aws_vpc.main
 	File: /network.tf:1-9
@@ -206,18 +194,22 @@ Check: CKV2_AWS_35: "AWS NAT Gateways should be utilized for the default route"
 	PASSED for resource: aws_route_table.private
 	File: /network.tf:137-143
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nat-gateways-are-utilized-for-the-default-route
+Check: CKV2_AWS_35: "AWS NAT Gateways should be utilized for the default route"
+	PASSED for resource: aws_route.private_nat
+	File: /network.tf:269-275
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-aws-nat-gateways-are-utilized-for-the-default-route
 Check: CKV2_AWS_1: "Ensure that all NACL are attached to subnets"
 	PASSED for resource: aws_network_acl.public_nacl
 	File: /network.tf:150-157
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-that-all-nacl-are-attached-to-subnets
-Check: CKV2_AWS_12: "Ensure the default security group of every VPC restricts all traffic"
-	PASSED for resource: aws_vpc.main
-	File: /network.tf:1-9
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/networking-4
 Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
 	PASSED for resource: aws_iam_role_policy.vpc_flow_logs
 	File: /network.tf:52-70
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
+Check: CKV2_AWS_12: "Ensure the default security group of every VPC restricts all traffic"
+	PASSED for resource: aws_vpc.main
+	File: /network.tf:1-9
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/networking-4
 Check: CKV_AWS_158: "Ensure that CloudWatch Log Group is encrypted by KMS"
 	FAILED for resource: aws_cloudwatch_log_group.vpc_flow_logs
 	File: /network.tf:21-28

@@ -118,14 +118,16 @@ Checkov `3.4.15` also reported `CKV2_AWS_6` (coupled with `block_public_acls = f
 | `network.tf` | `CKV_AWS_231` | Deleted the unused `aws_network_acl_rule.public_rdp_ingress` (`3389`) rule completely. |
 | `security.tf` | `CKV_AWS_24` | Updated `aws_vpc_security_group_ingress_rule.ssh_admin` `cidr_ipv4` from `"0.0.0.0/0"` back to `var.ssh_trusted_cidr` (enforced by `variables.tf` validation never to equal `0.0.0.0/0`). |
 | `compute.tf` | `CKV_AWS_8` | Enabled EBS encryption at rest (`root_block_device.encrypted = true`), while retaining `iam_instance_profile = aws_iam_instance_profile.app_profile.name`, `metadata_options.http_tokens = "required"` (IMDSv2), `ebs_optimized = true`, `monitoring = true`, and `associate_public_ip_address = false`. |
+| `network.tf` / `security.tf` | `CKV2_AWS_11`, `12`, `CKV_AWS_130`, `232`, `231`, `CKV_AWS_24` & Private EC2 Networking | Locked default SG (`CKV2_AWS_12`), enabled VPC Flow Logs (`CKV2_AWS_11`) with `aws:SourceAccount` trust condition, disabled subnet public IP auto-assign (`CKV_AWS_130`), removed SSH (`22`) ingress completely in favor of SSM, added `$0` S3 Gateway Endpoint + SSM Interface VPC Endpoints (`ssm`, `ssmmessages`, `ec2messages`) with dedicated `vpce-sg` restricted to TCP `443` from `app_host` SG, added fail-closed `app_trusted_cidr` (`null` default), ephemeral return NACL ports (`32768–65535`), and optional `enable_nat_gateway = false` toggle. |
+| `compute.tf` | `CKV_AWS_8` & Private Host Hardening | Moved `aws_instance.app_server` cleanly into `aws_subnet.private.id` (`associate_public_ip_address = false`), resolved `ap-south-1` AL2023 AMI dynamically (`ami-03e774e57598ff6d2`), enforced IMDSv2, encrypted `gp3` root EBS, and enabled `disable_api_termination = true`. |
 | `iam.tf` | `CKV_AWS_355` | Replaced `Resource = "*"` with resource-scoped bucket/object ARNs (`aws_s3_bucket.documents.arn` and `/*`), plus attached `AmazonSSMManagedInstanceCore` for zero-SSH Session Manager administration. |
 | `storage.tf` | `CKV_AWS_53`, `CKV2_AWS_6`, `CKV2_AWS_61` | Set `block_public_acls = true` (`BucketOwnerEnforced`, `Enabled` versioning, `AES256`), added dynamic account/region bucket naming, and added `$0` S3 lifecycle rule (`cleanup-noncurrent-and-multipart`). |
-| `provider.tf` / `variables.tf` | Region / CIDR / AMI safety | Aligned region/AZ to `ap-south-1`/`ap-south-1a`, replaced stale AMI with dynamic AL2023 lookup, removed `203.0.113.10/32` test CIDRs (fail-closed `null` defaults), and added `disable_api_termination = true` + `aws:SourceAccount` Flow Logs trust condition. |
+| `provider.tf` / `variables.tf` | Region / CIDR / AMI safety | Aligned region/AZ to `ap-south-1`/`ap-south-1a`, replaced stale AMI with dynamic AL2023 lookup, removed `203.0.113.10/32` test CIDRs (fail-closed `null` defaults), and removed `ssh_trusted_cidr`. |
 
-**Terraform Verification After Final Remediation (`prowler-audit` read-only):**
-- `terraform -chdir=terraform fmt -recursive` → **PASS** (`exit 0`)
+**Terraform Verification After Final Network Corrections (`prowler-audit` read-only):**
+- `terraform -chdir=terraform fmt -check -recursive` → **PASS** (`exit 0`)
 - `terraform -chdir=terraform validate` → **PASS** (`Success! The configuration is valid.`, `0` errors)
-- `terraform -chdir=terraform plan` → **PASS** (`Plan: 33 to add, 0 to change, 0 to destroy` in `ap-south-1`)
+- `terraform -chdir=terraform plan` → **PASS** (`Plan: 39 to add, 0 to change, 0 to destroy` in `ap-south-1`)
 
 ---
 
@@ -135,22 +137,22 @@ Checkov `3.4.15` also reported `CKV2_AWS_6` (coupled with `block_public_acls = f
 
 | Metric | Before | After |
 |---|---:|---:|
-| **Passed checks** | 74 | 106 |
+| **Passed checks** | 74 | 111 |
 | **Failed checks** | 15 | 5 |
 | **Skipped checks** | 0 | 0 |
-| **Resources scanned** | 28 | 37 |
-| **Pass rate** | 83.15% | 95.50% |
+| **Resources scanned** | 28 | 42 |
+| **Pass rate** | 83.15% | 95.69% |
 
 ### File-Wise Comparison (`after/checkov/*-report.txt` Single-File & Directory Scans)
 
 | Terraform file | Before failed | After failed (`-d` / `-f`) | Notes |
 |---|---:|---:|---|
-| `network.tf` | 5 | 1 | All 5 baseline findings resolved; `CKV_AWS_158` (Flow Logs KMS CMK) intentionally omitted for student cost control (`52` passed, `1` failed). |
-| `security.tf` | 1 | 0 (`1` in `-f`) | `CKV_AWS_24` resolved (`0` in `-d`; `-f` shows cross-file `CKV2_AWS_5` because EC2 attachment lives in `compute.tf`; `20` passed, `1` failed in `-f`). |
-| `compute.tf` | 1 | 0 | `CKV_AWS_8` resolved; dynamic AL2023 AMI + termination protection pass cleanly (`8` passed, `0` failed). |
-| `iam.tf` | 1 | 0 | `CKV_AWS_355` resolved; least-privilege S3 policy + `AmazonSSMManagedInstanceCore` pass cleanly (`8` passed, `0` failed). |
+| `network.tf` | 5 | 1 | All 5 baseline findings resolved; SSM Interface Endpoints & S3 Gateway Endpoint pass cleanly; `CKV_AWS_158` (Flow Logs KMS CMK) intentionally omitted for cost control (`50` passed, `1` failed). |
+| `security.tf` | 1 | 0 (`2` in `-f`) | `CKV_AWS_24` resolved & SSH ingress removed (`0` in `-d`; `-f` shows cross-file `CKV2_AWS_5` on `app_host` & `vpc_endpoints` because attachments live in `compute.tf`/`network.tf`; `26` passed, `2` failed in `-f`). |
+| `compute.tf` | 1 | 0 | `CKV_AWS_8` resolved; private-subnet EC2 + dynamic AL2023 AMI + termination protection pass (`8` passed, `0` failed). |
+| `iam.tf` | 1 | 0 | `CKV_AWS_355` resolved; least-privilege S3 policy + `AmazonSSMManagedInstanceCore` pass (`8` passed, `0` failed). |
 | `storage.tf` | 7 | 4 (`5` in `-d`) | `CKV_AWS_53`, `CKV2_AWS_6`, and `CKV2_AWS_61` resolved; `4` failed in `-f` (`13` passed) plus directory-evaluated `CKV2_AWS_62`. |
-| `variables.tf` | 0 | 0 | Clean before and after (`203.0.113.10/32` and placeholder bucket defaults purged). |
+| `variables.tf` | 0 | 0 | Clean before and after (`203.0.113.10/32`, `ssh_trusted_cidr`, and placeholder bucket defaults removed). |
 | `outputs.tf` | 0 | 0 | Clean before and after. |
 
 ---
@@ -181,8 +183,8 @@ Checkov was **not** suppressed (`skipped: 0`). Five non-suppressed checks remain
   - `reports/after/checkov/after-report.json`
   - `reports/after/checkov/after-report.txt`
   - `reports/after/checkov/after-report.xml`
-  - `reports/after/checkov/network-report.txt` (`Passed: 52, Failed: 1, Skipped: 0`)
-  - `reports/after/checkov/security-report.txt` (`Passed: 20, Failed: 1, Skipped: 0` — cross-file `CKV2_AWS_5` only)
+  - `reports/after/checkov/network-report.txt` (`Passed: 50, Failed: 1, Skipped: 0`)
+  - `reports/after/checkov/security-report.txt` (`Passed: 26, Failed: 2, Skipped: 0` — cross-file `CKV2_AWS_5` only)
   - `reports/after/checkov/compute-report.txt` (`Passed: 8, Failed: 0, Skipped: 0`)
   - `reports/after/checkov/iam-report.txt` (`Passed: 8, Failed: 0, Skipped: 0`)
   - `reports/after/checkov/storage-report.txt` (`Passed: 13, Failed: 4, Skipped: 0`)
@@ -193,4 +195,4 @@ Checkov was **not** suppressed (`skipped: 0`). Five non-suppressed checks remain
 
 ## 12. Final Conclusion
 
-All **9 intentional baseline findings** (plus coupled `CKV2_AWS_6` and `CKV2_AWS_61`) and operational hardening checks (`ap-south-1` alignment, dynamic AL2023 AMI lookup, fail-closed `null` CIDRs, `$0` S3 lifecycle cleanup, SSM Session Manager core policy, EC2 termination protection, and Flow Logs `aws:SourceAccount` trust condition) were remediated and verified in `terraform/`, raising Checkov's directory pass rate from **83.15%** (`74` passed, `15` failed across `28` resources) to **95.50%** (`106` passed, `5` failed across `37` resources, `0` skipped, `0` parsing errors). All baseline evidence files in `reports/before/checkov/` remain untouched, and no AWS infrastructure was provisioned.
+All **9 intentional baseline findings** (plus coupled `CKV2_AWS_6` and `CKV2_AWS_61`) and private-EC2 connectivity hardening checks (`ap-south-1` alignment, `aws_subnet.private` placement, SSM Interface Endpoints + `$0` S3 Gateway Endpoint, zero SSH ingress, dynamic AL2023 AMI lookup, fail-closed `app_trusted_cidr`, `$0` S3 lifecycle cleanup, SSM Session Manager core policy, EC2 termination protection, and Flow Logs `aws:SourceAccount` trust condition) were remediated and verified in `terraform/`, raising Checkov's directory pass rate from **83.15%** (`74` passed, `15` failed across `28` resources) to **95.69%** (`111` passed, `5` failed across `42` resources, `0` skipped, `0` parsing errors). All baseline evidence files in `reports/before/checkov/` remain untouched, and no AWS infrastructure was provisioned.

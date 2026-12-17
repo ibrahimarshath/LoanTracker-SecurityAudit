@@ -25,7 +25,7 @@ locals {
 resource "aws_instance" "app_server" {
   ami                         = local.resolved_ec2_ami
   instance_type               = var.ec2_instance_type
-  subnet_id                   = aws_subnet.public.id
+  subnet_id                   = aws_subnet.private.id
   vpc_security_group_ids      = [aws_security_group.app_host.id]
   iam_instance_profile        = aws_iam_instance_profile.app_profile.name
   associate_public_ip_address = false

@@ -1,4 +1,4 @@
-# LoanTracker Security Audit – Consolidated Assessment Report (Sprint 1 & Sprint 2: A1–A6)
+# LoanTracker Security Audit – Consolidated Assessment Report (Sprint 1 & Sprint 2)
 
 *Cybersecurity Sprint 1 & Sprint 2 – Cloud-Native Security & Container Hardening | Atria University*
 
@@ -17,25 +17,32 @@
 
 ---
 
-## 2. Executive Summary Across All Security Stages
+## 2. Executive Summary Across Security Stages
 
-| Stage / Artefact | Tool & Version | Baseline (`Before`) | Verification (`After`) | Status & Primary Report |
+### Sprint 1 – Application SAST, DAST & Secret Assessment
+
+| Stage | Tool & Version | Baseline (`Initial-app/`) | Verification (`Final-app/`) | Status & Evidence |
 |---|---|---|---|---|
-| **Sprint 1 – SAST** | Semgrep (Registry + Custom + Optional IDOR) | `2` registry + `2` custom + `3` IDOR findings in `Initial-app/` | `0` findings across `Final-app/` | **PASS** ([README.md](../README.md)) |
-| **Sprint 1 – Secrets** | TruffleHog `3.100.1` (Built-in + Custom regex) | `2` built-in + `2` custom synthetic findings in `Initial-app/` | `0` verified/unverified findings in `Final-app/` | **PASS** ([README.md](../README.md)) |
-| **Sprint 1 – DAST** | OWASP ZAP `2.17.0` | Missing CSP, HSTS, anti-clickjacking, cookie flags & API headers | Remediated via `helmet`, `nginx.conf` CSP & `HttpOnly; Secure; SameSite=Strict` cookies | **PASS** ([after/zap/](./after/zap/)) |
-| **A1 – CI/CD Security Pipeline** | GitHub Actions (`security.yml`) + `scripts/check_results.py` | Manual local scans only | Parallel `Final-app/` Semgrep, TruffleHog, ZAP & Trivy gated by `ci/expected.json` | **PASS** ([.github/workflows/security.yml](../.github/workflows/security.yml)) |
-| **A2 – Container & Dependency Security** | Trivy `0.77.0` | Backend: `79` CVEs; Frontend: `104` CVEs; FS: `43` CVEs; Config: `3 FAIL` | Backend image: `0` CVEs; Frontend image: `0` CVEs; FS: `2 Medium` (devDeps); Config: `0 FAIL`; Secrets: `0` | **PASS (Images & Config)** ([trivy/vulnerability-assessment.md](./trivy/vulnerability-assessment.md)) |
-| **A3 – Infrastructure as Code** | Terraform `v1.17.3` (`hashicorp/aws v6.75.0`) | No IaC baseline | Modular `ap-south-1` VPC, fail-closed SG/NACL, dynamic AL2023 EC2 + IMDSv2 + SSM + termination protection, scoped IAM, `$0` lifecycle S3 (`Plan: 33 to add`; zero live AWS provisioning) | **VALIDATED OFFLINE & PLANNED** ([terraform/validation.json](./terraform/validation.json)) |
-| **A4 – IaC Policy Assessment** | Checkov `3.4.15` | `74` passed, `15` failed (`83.15%` pass rate across `28` resources) | `106` passed, `5` failed (`95.50%` pass rate across `37` resources; all `9` baseline + `CKV2_AWS_6`/`61` resolved) | **IMPROVED** ([checkov/infrastructure-security-report.md](./checkov/infrastructure-security-report.md)) |
-| **A5 – Cloud Posture Assessment** | Prowler `5.56.0` (IAM Identity Center SSO `ProwlerAudit`, `ap-south-1`) | `201` checks (`34 PASS`, `38 FAIL`: `3C`, `6H`, `26M`, `3L`) | `201` checks (`34 PASS`, `38 FAIL`: `3C`, `6H`, `26M`, `3L`); read-only scope preserved without unapproved AWS mutations/charges | **VERIFIED (Read-Only Scope)** ([prowler/prowler-assessment.md](./prowler/prowler-assessment.md)) |
-| **A6 – Docker Runtime Hardening** | Docker Engine `29.10.1` + Compose `secrets` | Writable rootfs, `CapBnd=00000000a80425fb`, `NoNewPrivs=0`, unbounded RAM/CPU/PIDs, env secrets, single bridge net | `read_only: true`, `cap_drop: ALL` (`CapBnd=0`), `no-new-privileges:true` (`NoNewPrivs=1`), bounded `tmpfs`/CPU/RAM/PIDs, `frontend-net`/`backend-net`, `/run/secrets/*` + live Atlas E2E CRUD passing | **PASS** ([hardening/docker-hardening-assessment.md](./hardening/docker-hardening-assessment.md)) |
+| **SAST** | Semgrep (Registry + Custom + Optional IDOR) | `2` registry + `2` custom + `3` IDOR findings | `0` findings across backend & frontend | **PASS** ([README.md](../README.md)) |
+| **Secret Detection** | TruffleHog `3.100.1` (Built-in + Custom regex) | `2` built-in + `2` custom synthetic findings | `0` verified/unverified findings | **PASS** ([README.md](../README.md)) |
+| **DAST** | OWASP ZAP `2.17.0` | Missing CSP, HSTS, anti-clickjacking, cookie flags & API headers | Remediated via `helmet`, `nginx.conf` CSP & `HttpOnly; Secure; SameSite=Strict` cookies | **PASS** ([after/zap/](./after/zap/)) |
+
+### Sprint 2 – Cloud-Native Security & Container Hardening (`A1`–`A7`)
+
+| Artefact | Scope / Tool | Baseline (`Before`) | Verification (`After`) | Status & Primary Report |
+|---|---|---|---|---|
+| **A1 – MERN Application Dockerization** | Docker Compose (`compose.yaml`, `Dockerfiles`, `nginx.conf`) | Uncontainerized host Node/Vite processes | `loan-tracker-backend:v1` (`288MB`) + `loan-tracker-frontend:v1` (`113MB`) built cleanly, healthy on `127.0.0.1:5174->8080` & internal `5001` | **COMPLETED** ([DOCKER_SETUP.md](../DOCKER_SETUP.md)) |
+| **A2 – Trivy Vulnerability Assessment** | Trivy `0.77.0` (Images, FS dependencies, Secrets, Dockerfiles) | Backend: `79` CVEs; Frontend: `104` CVEs; FS: `43` CVEs; Config: `3 FAIL` | Backend image: `0` CVEs; Frontend image: `0` CVEs; FS: `2 Medium` (devDeps only); Config: `0 FAIL`; Secrets: `0` | **COMPLETED** ([trivy/vulnerability-assessment.md](./trivy/vulnerability-assessment.md)) |
+| **A3 – Terraform Infrastructure as Code** | Terraform `v1.17.3` (`hashicorp/aws v6.75.0`) | No IaC baseline (`us-east-1` draft fixed to `ap-south-1`) | Private EC2 in `aws_subnet.private` (`associate_public_ip_address = false`, zero SSH ingress), SSM Interface Endpoints (`ssm`, `ssmmessages`, `ec2messages`), `$0` S3 Gateway Endpoint, optional NAT (`false` default), fail-closed HTTPS CIDR, `$0` S3 lifecycle (`Plan: 39 to add`; zero live deploy) | **COMPLETED (Validated & Planned; Apply Pending Approval)** ([terraform/README.md](../terraform/README.md)) |
+| **A4 – Checkov Infrastructure Security Assessment** | Checkov `3.4.15` (`terraform/`) | `74` passed, `15` failed (`83.15%` pass rate across `28` resources) | `111` passed, `5` failed (`95.69%` pass rate across `42` resources; all `9` baseline lab findings + `CKV2_AWS_6`/`61` resolved) | **COMPLETED** ([checkov/infrastructure-security-report.md](./checkov/infrastructure-security-report.md)) |
+| **A5 – Prowler Security Assessment** | Prowler `5.56.0` (IAM Identity Center SSO `ProwlerAudit`, `ap-south-1`) | `201` checks (`34 PASS`, `38 FAIL`: `3C`, `6H`, `26M`, `3L`) | Preserved from prior verification run (`34 PASS`, `38 FAIL`; read-only `ViewOnlyAccess` + `SecurityAudit` scope; excluded from current Sprint 2 A1–A4/A6 edit pass) | **EXISTING EVIDENCE PRESERVED (Excluded from Current Pass)** ([prowler/prowler-assessment.md](./prowler/prowler-assessment.md)) |
+| **A6 – Docker and Container Hardening** | Docker Engine `29.10.1` + Compose `secrets` | Writable rootfs, `CapBnd=00000000a80425fb`, `NoNewPrivs=0`, unbounded RAM/CPU/PIDs, env secrets, single bridge net | `read_only: true`, `cap_drop: ALL` (`CapBnd=0`), `no-new-privileges:true` (`NoNewPrivs=1`), bounded `tmpfs`/CPU/RAM/PIDs, `frontend-net`/`backend-net`, `/run/secrets/*` + live Atlas E2E CRUD passing *(Kubernetes excluded)* | **COMPLETED (Docker Scope)** ([hardening/docker-hardening-assessment.md](./hardening/docker-hardening-assessment.md)) |
+| **A7 – Automated Security Pipeline** | GitHub Actions ([security.yml](../.github/workflows/security.yml)), [check_results.py](../scripts/check_results.py), [expected.json](../ci/expected.json) | Manual local scans | Automated `Final-app/` Semgrep, TruffleHog, ZAP & Trivy workflow retained *(excluded from current Sprint 2 A1–A4/A6 verification pass)* | **EXISTING PIPELINE PRESERVED (Excluded from Current Pass)** |
 
 ---
 
-## 3. Key Remaining Constraints & Transparent Limitations
+## 3. Key Remaining Constraints & Prerequisites
 
-1. **A2 DevDependency Findings (`2 Medium`):** `Final-app/backend/package-lock.json` retains `2` Medium findings in `minimatch` `10.2.6` pulled by `nodemon` (`devDependencies` only); `npm ci --omit=dev` prevents them from entering the production backend container.
-2. **A3/A4 Live AWS Non-Deployment & Cost-Conscious Checkov Policies:** `terraform apply` was intentionally never executed. Five cost-bearing Checkov policies remain unsuppressed in `reports/after/checkov/` (`CKV_AWS_158`, `CKV_AWS_145`, `CKV_AWS_144`, `CKV_AWS_18`, `CKV2_AWS_62`).
-3. **A5 Read-Only Identity & Cost Boundaries:** `ProwlerAudit` carries `ViewOnlyAccess` + `SecurityAudit` only; Console/Admin fixes (Root MFA, IAM Password Policy, CloudTrail + CloudWatch metric alarms) are documented cleanly for governed account-owner action.
-4. **Live MongoDB Atlas Verification:** Hardened Docker containers connected live to MongoDB Atlas via `/run/secrets/mongo_uri` and passed all end-to-end registration, `HttpOnly` cookie login, Loan CRUD, and logout checks.
+1. **A2 DevDependency Findings (`2 Medium`):** `Final-app/backend/package-lock.json` retains `2` Medium findings in `minimatch` `10.2.6` (`CVE-2026-118764`, `CVE-2026-140006`) pulled by `nodemon` (`devDependencies` only); `npm ci --omit=dev` prevents them from entering the production backend container.
+2. **A3/A4 Non-Deployment & Cost-Conscious Checkov Checks:** `terraform apply` was intentionally never executed. Five cost-bearing Checkov checks remain unsuppressed (`CKV_AWS_158`, `CKV_AWS_145`, `CKV_AWS_144`, `CKV_AWS_18`, `CKV2_AWS_62`), and live outbound MongoDB Atlas connectivity from private EC2 requires enabling `enable_nat_gateway = true` (and whitelisting the static NAT EIP in Atlas) or configuring an Atlas M10+ AWS PrivateLink endpoint.
+3. **A6 Live MongoDB Atlas Verification:** Hardened Docker containers connected live to MongoDB Atlas via `/run/secrets/mongo_uri` and passed all end-to-end registration, `HttpOnly` cookie login, Loan CRUD, and logout checks.

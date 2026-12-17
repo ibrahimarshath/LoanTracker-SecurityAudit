@@ -42,8 +42,28 @@ output "security_group_id" {
 }
 
 output "ec2_instance_id" {
-  description = "ID of the future LoanTracker EC2 instance."
+  description = "ID of the private future LoanTracker EC2 instance."
   value       = aws_instance.app_server.id
+}
+
+output "ec2_subnet_id" {
+  description = "Private subnet ID hosting the LoanTracker EC2 instance."
+  value       = aws_instance.app_server.subnet_id
+}
+
+output "s3_vpc_endpoint_id" {
+  description = "ID of the $0 Gateway VPC Endpoint for S3."
+  value       = aws_vpc_endpoint.s3.id
+}
+
+output "ssm_vpc_endpoint_ids" {
+  description = "Map of Systems Manager Interface VPC Endpoint IDs (when enable_ssm_vpc_endpoints is true)."
+  value       = { for k, ep in aws_vpc_endpoint.ssm : k => ep.id }
+}
+
+output "nat_gateway_public_ip" {
+  description = "Static public IP of the optional NAT Gateway (for MongoDB Atlas Network Access whitelist when enable_nat_gateway is true)."
+  value       = var.enable_nat_gateway ? aws_eip.nat[0].public_ip : null
 }
 
 output "s3_bucket_name" {

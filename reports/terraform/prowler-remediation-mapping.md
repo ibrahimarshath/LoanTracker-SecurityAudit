@@ -1,6 +1,6 @@
 # Prowler-to-Terraform Remediation Mapping (`reports/terraform/prowler-remediation-mapping.md`)
 
-Cross-reference of all **38 failed checks** (`19` IAM, `15` CloudWatch, `3` CloudTrail, `1` VPC) from `reports/after/prowler/prowler-output-966765630603-20261216154917.csv` (`Prowler 5.56.0`, Account `966765••••03`, `ap-south-1`) against our hardened `terraform/` codebase (`Plan: 32 to add, 0 to change, 0 to destroy`).
+Cross-reference of all **38 failed checks** (`19` IAM, `15` CloudWatch, `3` CloudTrail, `1` VPC) from `reports/after/prowler/prowler-output-966765630603-20261216154917.csv` (`Prowler 5.56.0`, Account `966765••••03`, `ap-south-1`) against our hardened `terraform/` codebase (`Plan: 39 to add, 0 to change, 0 to destroy`).
 
 > **Scope & Safety Boundary:** Terraform code was validated offline and planned read-only via `prowler-audit`. `terraform apply` was **not** executed, and no live AWS IAM, Identity Center, Root, CloudTrail, or CloudWatch resources were altered.
 
@@ -28,13 +28,14 @@ Cross-reference of all **38 failed checks** (`19` IAM, `15` CloudWatch, `3` Clou
 ## 2. Checkov Verification Summary (After Security & Variable Fixes)
 
 Scanned with `bridgecrew/checkov:latest` (`v3.4.15`) against `/tf` after all fixes:
-- **Passed Checks:** `104`
+- **Passed Checks:** `111`
 - **Failed Checks:** `5`
 - **Skipped Checks:** `0`
 - **Fixed in This Review:**
   - Region & AZ mismatch (`us-east-1` / `us-east-1a` -> `ap-south-1` / `ap-south-1a` aligned with `prowler-audit`).
+  - Moved `aws_instance.app_server` into `aws_subnet.private.id` (`associate_public_ip_address = false`), removed all SSH (`22`) ingress rules, and added `AmazonSSMManagedInstanceCore` + 3 SSM Interface VPC Endpoints (`ssm`, `ssmmessages`, `ec2messages`) + `$0` S3 Gateway Endpoint + conditional `enable_nat_gateway = false` toggle.
   - Hardcoded stale `ami-0c02fb55956c7d316` replaced with regional dynamic `data "aws_ami" "amazon_linux_2023"` (`ami-03e774e57598ff6d2` in `ap-south-1`).
-  - Hardcoded documentation CIDRs `203.0.113.10/32` purged from `variables.tf` and `terraform.tfvars.example`; `ssh_trusted_cidr` and `app_trusted_cidr` default to `null` (fail-closed) and reject RFC 5737 test ranges.
+  - Hardcoded documentation CIDRs `203.0.113.10/32` purged from `variables.tf` and `terraform.tfvars.example`; `app_trusted_cidr` defaults to `null` (fail-closed) and rejects RFC 5737 test ranges.
   - Placeholder S3 bucket `"loantracker-dev-documents-placeholder-001"` replaced with deterministic globally unique `loantracker-dev-documents-966765630603-ap-south-1`, plus `$0` `aws_s3_bucket_lifecycle_configuration` (resolving Checkov `CKV2_AWS_61`).
   - Added `aws:SourceAccount` confused-deputy condition to `aws_iam_role.vpc_flow_logs`, `s3:GetObject`/`s3:PutObject` object-ARN scoping in `iam.tf`, EC2 `disable_api_termination = true`, and stateful/Atlas-compatible ephemeral TCP (`32768-65535`) & MongoDB (`27017`) NACL rules without triggering `CKV_AWS_231`.
 - **Remaining 5 Checkov Checks (Kept Unsuppressed for Cost Control):**

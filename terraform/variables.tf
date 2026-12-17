@@ -88,22 +88,16 @@ variable "enable_termination_protection" {
   default     = true
 }
 
-variable "ssh_trusted_cidr" {
-  description = "Restricted trusted IPv4 CIDR block for SSH (TCP 22). Defaults to null (fail-closed: no SSH ingress rule created until operator provides their real IP)."
-  type        = string
-  default     = null
+variable "enable_ssm_vpc_endpoints" {
+  description = "Provision AWS Systems Manager Interface VPC Endpoints (ssm, ssmmessages, ec2messages) for private Session Manager access without SSH or public IPs."
+  type        = bool
+  default     = true
+}
 
-  validation {
-    condition = var.ssh_trusted_cidr == null || (
-      var.ssh_trusted_cidr != "0.0.0.0/0" &&
-      var.ssh_trusted_cidr != "::/0" &&
-      !startswith(var.ssh_trusted_cidr, "192.0.2.") &&
-      !startswith(var.ssh_trusted_cidr, "198.51.100.") &&
-      !startswith(var.ssh_trusted_cidr, "203.0.113.") &&
-      can(cidrhost(var.ssh_trusted_cidr, 0))
-    )
-    error_message = "ssh_trusted_cidr must be null or a valid non-documentation, restricted CIDR block (never 0.0.0.0/0 or RFC 5737 test CIDRs)."
-  }
+variable "enable_nat_gateway" {
+  description = "Optional NAT Gateway in the public subnet (adds ~$33/month + EIP/data charges) for private-subnet outbound connectivity to MongoDB Atlas (27017) and OS/image updates (443)."
+  type        = bool
+  default     = false
 }
 
 variable "app_trusted_cidr" {

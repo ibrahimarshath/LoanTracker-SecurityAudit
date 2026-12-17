@@ -10,23 +10,30 @@ Two versions of the same MERN loan application:
 Both read their MongoDB settings from `backend/.env` (already included, same Atlas cluster, separate database names).
 **Never commit `.env` to GitHub.** It is listed in `.gitignore`.
 
-## 1. Install and run (from this folder)
+## 1. Local Development (Host Node & Vite Processes)
 
+Run `Initial-app` (vulnerable baseline: backend `5000`, frontend `5173`) or `Final-app` (remediated: backend `5001`, frontend `5174`) directly on your machine without containers.
+
+### Local Environment Setup
+- `Initial-app/backend/.env` and `Final-app/backend/.env` hold local MongoDB Atlas connection strings, `PORT`, `JWT_SECRET`, and `DB_NAME` (`loan_tracker` vs. `loan_tracker_final`).
+- **Never commit `.env` files to GitHub.** `.env` and `.env.*` are excluded in `.gitignore`.
+
+### Install & Start Local Development Servers
 ```bash
 npm run install:all
 ```
 
-Then use four terminals (or only the pair you need):
-
+Use separate terminals for the pair you are running or scanning:
 ```bash
 npm run initial:backend     # http://localhost:5000
 npm run initial:frontend    # http://localhost:5173
 npm run final:backend       # http://localhost:5001
-npm run final:serve         # http://localhost:5174  (production build, use for ZAP)
+npm run final:serve         # http://localhost:5174 (Vite production build for ZAP)
 ```
-`npm run final:frontend` runs the Final frontend in development mode instead.
+`npm run final:frontend` starts the Final frontend in Vite hot-reload development mode instead of production preview.
+Local health checks: `http://localhost:5000/api/health` and `http://localhost:5001/api/health`.
 
-Health checks: http://localhost:5000/api/health and http://localhost:5001/api/health
+---
 
 ## 2. Planted weaknesses in Initial-app (for the scans)
 
@@ -200,52 +207,62 @@ If any report is missing, invalid JSON, reports scanner errors, scans 0 files, o
 - **HSTS on plain HTTP**: Localhost/CI HTTP targets (`http://127.0.0.1:5001`) do not enforce HSTS; HSTS requires TLS/HTTPS in production.
 - **Branch protection**: Blocking PR merges on a failed `Final Security Gate` requires configuring GitHub branch protection or repository rulesets.
 
-## 6. Docker Containerization & Hardening (`Final-app` Only)
+## 6. Hardened Docker Deployment (`Final-app` Only)
 
-`Final-app` runs as non-root, runtime-hardened containers (`read_only: true`, `cap_drop: ALL`, `no-new-privileges:true`, bounded `tmpfs`/CPU/memory/PIDs, segmented Docker networks, and mounted `/run/secrets/*`) using Docker Compose (`compose.yaml`). `Initial-app` remains uncontainerized as the vulnerable baseline.
+Use Docker Compose (`compose.yaml`) to run the production-built `Final-app` stack inside non-root, runtime-hardened containers (`read_only: true`, `cap_drop: ALL`, `no-new-privileges:true`, bounded `tmpfs`/CPU/memory/PIDs, segmented Docker networks, and Docker Compose secrets). `Initial-app/` stays uncontainerized as the vulnerable baseline. For complete troubleshooting and architecture notes, see [`DOCKER_SETUP.md`](DOCKER_SETUP.md).
 
 ### Docker Architecture
 ```text
 Browser (http://localhost:5174)
         |
-        v  (127.0.0.1:5174 -> 8080, frontend-net)
-+-----------------------------------------+
-| frontend (nginxinc/nginx-unprivileged)  |
-| - UID 101, cap_drop: ALL, read_only     |
-| - NoNewPrivs=1, bounded tmpfs/RAM/PIDs  |
-| - Strict CSP & proxies /api/ -> backend |
-+-----------------------------------------+
-        |  frontend-net (internal 5001)
+        v  (127.0.0.1:5174 -> 8080, loantracker-securityaudit_frontend-net)
++--------------------------------------------------+
+| frontend (loan-tracker-frontend:v1)              |
+| - nginxinc/nginx-unprivileged:alpine (UID 101)   |
+| - cap_drop: ALL, read_only, NoNewPrivs=1         |
+| - Strict CSP & proxies /api/ -> http://backend:5001 |
++--------------------------------------------------+
+        |  frontend-net (internal 5001/tcp only; not published on host)
         v
-+-----------------------------------------+
-| backend (node:22-alpine, UID 1000)      |
-| - cap_drop: ALL, read_only, NoNewPrivs=1|
-| - Secrets from /run/secrets/* only      |
-+-----------------------------------------+
-        |  backend-net egress
++--------------------------------------------------+
+| backend (loan-tracker-backend:v1)                |
+| - node:22-alpine (UID 1000 / node, prod deps)    |
+| - cap_drop: ALL, read_only, NoNewPrivs=1         |
+| - Reads /run/secrets/jwt_secret & mongo_uri      |
++--------------------------------------------------+
+        |  loantracker-securityaudit_backend-net (egress)
         v
-MongoDB Atlas (or configured MongoDB)
+MongoDB Atlas (external managed database)
 ```
 
-### Environment & Runtime Secrets Setup
-1. Copy `.env.example` to `.env` for non-secret Compose settings (`PORT`, `DB_NAME`, `CLIENT_ORIGIN`) and create gitignored runtime secret files under `secrets/` (see `secrets/README.md`):
-   - `secrets/jwt_secret.txt` (mounted at `/run/secrets/jwt_secret`)
-   - `secrets/mongo_uri.txt` (mounted at `/run/secrets/mongo_uri`)
-2. `.env`, `.env.*`, and `secrets/*.txt` are excluded from Git (`.gitignore`) and Docker build contexts (`.dockerignore`). `Final-app/backend/config/secrets.js` falls back to `process.env` automatically for local Node or CI execution.
+### Docker Environment & Runtime Secrets Setup
+1. **Non-secret host settings (`.env`):** Copy `.env.example` to `.env` in the repository root (`PORT=5001`, `DB_NAME=loan_tracker_final`, `CLIENT_ORIGIN=http://localhost:5174`).
+2. **Docker runtime secrets (`secrets/`):** Create two gitignored secret files next to `compose.yaml` (see [`secrets/README.md`](secrets/README.md)):
+   - `secrets/jwt_secret.txt` → mounted at `/run/secrets/jwt_secret` inside `backend`
+   - `secrets/mongo_uri.txt` → mounted at `/run/secrets/mongo_uri` inside `backend`
+3. `.env`, `.env.*`, and `secrets/*.txt` are excluded from Git (`.gitignore`) and Docker build contexts (`.dockerignore`), so credentials never enter image layers or `docker inspect` container env metadata. `Final-app/backend/config/secrets.js` falls back cleanly to `process.env` only when running locally or in CI without Docker secrets.
 
-### Build, Start, Inspect, and Stop Commands
+### Build, Start, Health Checks, and Stop Commands
 ```bash
+# Validate Compose configuration and build loan-tracker-backend:v1 & loan-tracker-frontend:v1
+docker compose config
 docker compose build
+
+# Start stack in background (frontend waits until backend passes its healthcheck)
 docker compose up -d
-docker compose ps
+
+# Inspect container health, ports, and logs
+docker compose ps -a
 docker compose logs -f
+
+# Stop and remove containers and Compose-created networks
 docker compose down
 ```
-After code or Nginx changes, rebuild and recreate containers with `docker compose up -d --build`.
+After source or Nginx changes, rebuild and recreate containers cleanly with `docker compose up -d --build`.
 
-### Application Access URLs & Troubleshooting
-- **Frontend & API Proxy:** `http://localhost:5174` and `http://localhost:5174/api/health` (backend port `5001` is internal only).
-- **Database connectivity errors:** Verify MongoDB Atlas credentials in `secrets/mongo_uri.txt` and ensure your outbound public IP is allowed in MongoDB Atlas Network Access.
+### Container Access URLs & Troubleshooting
+- **Frontend (Nginx) & Proxied API Health:** `http://localhost:5174` and `http://localhost:5174/api/health` (`{"status":"ok"}`). Port `5001` is exposed only on the internal Docker network.
+- **Database connectivity errors:** Verify `secrets/mongo_uri.txt` contains a valid Atlas URI and allow your current public IP in MongoDB Atlas Network Access.
 
 ## 7. Trivy Container & Dependency Assessment (A2)
 
@@ -255,9 +272,9 @@ Trivy (`aquasec/trivy:0.77.0`) assesses `Final-app` Docker images (`loan-tracker
 
 ## 8. Terraform & Checkov IaC Security (A3 & A4)
 
-The `terraform/` directory defines a non-deployed AWS baseline in `ap-south-1` (VPC, subnets, VPC Flow Logs, fail-closed SG/NACL until real trusted CIDRs are set, dynamic AL2023 EC2 with IMDSv2 + termination protection, SSM + S3-scoped IAM role, and private AES-256 versioned S3 bucket with `$0` lifecycle cleanup). **Never run `terraform apply` or `terraform destroy`.**
-- **Checkov `3.4.15` Results (`Before -> After`):** `74 -> 106` passed checks, `15 -> 5` failed checks (`83.15% -> 95.50%` pass rate across `37` resources; all `9` baseline lab findings + `CKV2_AWS_6`/`61` resolved, with `5` cost-bearing checks documented honestly).
-- **Read-Only Plan (`prowler-audit`):** `Plan: 33 to add, 0 to change, 0 to destroy` (`ap-south-1`).
+The `terraform/` directory defines a non-deployed private-first AWS baseline in `ap-south-1`: VPC, public/private subnets, private EC2 host (`associate_public_ip_address = false`, zero SSH ingress, IMDSv2 + termination protection), `AmazonSSMManagedInstanceCore` + SSM Interface VPC Endpoints (`ssm`, `ssmmessages`, `ec2messages`), `$0` S3 Gateway Endpoint, optional NAT Gateway (`enable_nat_gateway = false` default), fail-closed HTTPS ingress (`app_trusted_cidr = null`), VPC Flow Logs, and private AES-256 versioned S3 bucket with `$0` lifecycle cleanup. **Never run `terraform apply` or `terraform destroy`.**
+- **Checkov `3.4.15` Results (`Before -> After`):** `74 -> 111` passed checks, `15 -> 5` failed checks (`83.15% -> 95.69%` pass rate across `42` resources; all `9` baseline lab findings + `CKV2_AWS_6`/`61` resolved, with `5` cost-bearing checks documented honestly).
+- **Read-Only Plan (`prowler-audit`):** `Plan: 39 to add, 0 to change, 0 to destroy` (`ap-south-1`).
 - **Report Location:** [`reports/checkov/infrastructure-security-report.md`](reports/checkov/infrastructure-security-report.md), [`reports/terraform/prowler-remediation-mapping.md`](reports/terraform/prowler-remediation-mapping.md), and [`terraform/README.md`](terraform/README.md).
 
 ## 9. Prowler AWS Cloud Security Assessment (A5)

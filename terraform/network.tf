@@ -156,20 +156,7 @@ resource "aws_network_acl" "public_nacl" {
   }
 }
 
-# Created only when operator supplies a verified trusted CIDR (fail-closed default).
-resource "aws_network_acl_rule" "public_ssh_ingress" {
-  count = var.ssh_trusted_cidr != null ? 1 : 0
-
-  network_acl_id = aws_network_acl.public_nacl.id
-  rule_number    = 100
-  egress         = false
-  protocol       = "tcp"
-  rule_action    = "allow"
-  cidr_block     = var.ssh_trusted_cidr
-  from_port      = 22
-  to_port        = 22
-}
-
+# Created only when operator supplies a verified trusted CIDR (fail-closed default). SSH (22) is intentionally omitted.
 resource "aws_network_acl_rule" "public_https_ingress" {
   count = var.app_trusted_cidr != null ? 1 : 0
 
@@ -225,4 +212,64 @@ resource "aws_network_acl_rule" "public_ephemeral_egress" {
   cidr_block     = "0.0.0.0/0"
   from_port      = 32768
   to_port        = 65535
+}
+
+# Free Gateway VPC Endpoint so private EC2 reaches S3 on the private AWS network with $0 endpoint cost.
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.aws_region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.private.id]
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-s3-gateway-endpoint"
+  }
+}
+
+# Systems Manager Interface VPC Endpoints (ssm, ssmmessages, ec2messages) enabling Session Manager on private EC2 without public IP or SSH.
+resource "aws_vpc_endpoint" "ssm" {
+  for_each = var.enable_ssm_vpc_endpoints ? toset(["ssm", "ssmmessages", "ec2messages"]) : toset([])
+
+  vpc_id              = aws_vpc.main.id
+  service_name        = "com.amazonaws.${var.aws_region}.${each.key}"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = [aws_subnet.private.id]
+  security_group_ids  = [aws_security_group.vpc_endpoints[0].id]
+  private_dns_enabled = true
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-${each.key}-vpce"
+  }
+}
+
+# Optional NAT Gateway (disabled by default to avoid ~$33+/mo student account fees) for private EC2 egress to MongoDB Atlas (27017) & updates (443).
+resource "aws_eip" "nat" {
+  count = var.enable_nat_gateway ? 1 : 0
+
+  domain = "vpc"
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-nat-eip"
+  }
+}
+
+resource "aws_nat_gateway" "main" {
+  count = var.enable_nat_gateway ? 1 : 0
+
+  allocation_id = aws_eip.nat[0].id
+  subnet_id     = aws_subnet.public.id
+
+  depends_on = [aws_internet_gateway.main]
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-nat-gw"
+  }
+}
+
+resource "aws_route" "private_nat" {
+  count = var.enable_nat_gateway ? 1 : 0
+
+  route_table_id         = aws_route_table.private.id
+  destination_cidr_block = "0.0.0.0/0"
+  nat_gateway_id         = aws_nat_gateway.main[0].id
 }

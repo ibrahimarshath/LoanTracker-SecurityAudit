@@ -3,6 +3,7 @@ node_modules/
 .env.*
 !.env.example
 secrets/*.txt
+k8s/secrets.yaml
 prowler-aws/
 dist/
 build/

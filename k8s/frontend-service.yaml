@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: loantracker
+  labels:
+    app: frontend
+    app.kubernetes.io/part-of: loantracker
+spec:
+  # ClusterIP keeps exposure minimal locally; access UI safely via kubectl port-forward svc/frontend 5174:8080
+  type: ClusterIP
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

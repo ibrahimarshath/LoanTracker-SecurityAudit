@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: loantracker
+  labels:
+    app: backend
+    app.kubernetes.io/part-of: loantracker
+spec:
+  # Keep backend strictly cluster-internal; Nginx frontend proxies /api/ to http://backend:5001
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 5001
+      targetPort: 5001
+      protocol: TCP

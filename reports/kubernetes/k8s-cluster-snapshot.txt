@@ -1,0 +1,230 @@
+﻿=== NODE & CONTEXT ===
+docker-desktop
+Kubernetes control plane is running at https://127.0.0.1:1784
+CoreDNS is running at https://127.0.0.1:1784/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy
+
+To further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.
+NAME                    STATUS   ROLES           AGE    VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                              CONTAINER-RUNTIME
+desktop-control-plane   Ready    control-plane   3h8m   v1.36.4   172.20.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+
+=== PODS ===
+NAME                        READY   STATUS    RESTARTS        AGE     IP           NODE                    NOMINATED NODE   READINESS GATES
+backend-65cbff9486-c7wkg    0/1     Running   6 (3m10s ago)   8m59s   10.244.0.5   desktop-control-plane   <none>           <none>
+frontend-6d94494b4d-6nv8l   1/1     Running   0               8m58s   10.244.0.6   desktop-control-plane   <none>           <none>
+
+=== SERVICES ===
+NAME       TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE     SELECTOR
+backend    ClusterIP   10.96.232.112   <none>        5001/TCP   8m58s   app=backend
+frontend   ClusterIP   10.96.171.84    <none>        8080/TCP   8m58s   app=frontend
+
+=== NETWORKPOLICIES ===
+NAME                     POD-SELECTOR   AGE
+allow-backend-traffic    app=backend    8m57s
+allow-frontend-traffic   app=frontend   8m57s
+default-deny-all         <none>         8m57s
+
+=== RESOURCEQUOTA & LIMITRANGE ===
+Name:            loantracker-quota
+Namespace:       loantracker
+Resource         Used   Hard
+--------         ----   ----
+limits.cpu       750m   2
+limits.memory    384Mi  1Gi
+pods             2      10
+requests.cpu     150m   1
+requests.memory  192Mi  512Mi
+Name:       loantracker-limits
+Namespace:  loantracker
+Type        Resource  Min  Max    Default Request  Default Limit  Max Limit/Request Ratio
+----        --------  ---  ---    ---------------  -------------  -----------------------
+Container   memory    -    512Mi  128Mi            256Mi          -
+Container   cpu       -    1      100m             500m           -
+
+=== EVENTS ===
+LAST SEEN   TYPE      REASON              OBJECT                           MESSAGE
+8m59s       Normal    SuccessfulCreate    replicaset/backend-65cbff9486    Created pod: backend-65cbff9486-c7wkg
+8m59s       Normal    Scheduled           pod/backend-65cbff9486-c7wkg     Successfully assigned loantracker/backend-65cbff9486-c7wkg to desktop-control-plane
+8m59s       Normal    ScalingReplicaSet   deployment/backend               Scaled up replica set backend-65cbff9486 from 0 to 1
+8m58s       Normal    Pulling             pod/backend-65cbff9486-c7wkg     Pulling image "loan-tracker-backend:v1"
+8m58s       Normal    ScalingReplicaSet   deployment/frontend              Scaled up replica set frontend-6d94494b4d from 0 to 1
+8m58s       Normal    SuccessfulCreate    replicaset/frontend-6d94494b4d   Created pod: frontend-6d94494b4d-6nv8l
+8m58s       Normal    Scheduled           pod/frontend-6d94494b4d-6nv8l    Successfully assigned loantracker/frontend-6d94494b4d-6nv8l to desktop-control-plane
+8m56s       Normal    Pulling             pod/frontend-6d94494b4d-6nv8l    Pulling image "loan-tracker-frontend:v1"
+8m45s       Normal    Pulled              pod/backend-65cbff9486-c7wkg     Successfully pulled image "loan-tracker-backend:v1" in 13.248s (13.248s including waiting). Image size: 68947656 bytes.
+27s         Normal    Started             pod/backend-65cbff9486-c7wkg     Container started
+27s         Normal    Created             pod/backend-65cbff9486-c7wkg     Container created
+8m39s       Normal    Pulled              pod/frontend-6d94494b4d-6nv8l    Successfully pulled image "loan-tracker-frontend:v1" in 5.139s (16.81s including waiting). Image size: 32363191 bytes.
+8m39s       Normal    Created             pod/frontend-6d94494b4d-6nv8l    Container created
+8m39s       Normal    Started             pod/frontend-6d94494b4d-6nv8l    Container started
+3m32s       Warning   Unhealthy           pod/backend-65cbff9486-c7wkg     Readiness probe failed: Get "http://10.244.0.5:5001/api/health": dial tcp 10.244.0.5:5001: connect: connection refused
+5m18s       Warning   Unhealthy           pod/backend-65cbff9486-c7wkg     Liveness probe failed: Get "http://10.244.0.5:5001/api/health": dial tcp 10.244.0.5:5001: connect: connection refused
+27s         Normal    Pulled              pod/backend-65cbff9486-c7wkg     Container image "loan-tracker-backend:v1" already present on machine and can be accessed by the pod
+4m58s       Warning   BackOff             pod/backend-65cbff9486-c7wkg     Back-off restarting failed container backend in pod backend-65cbff9486-c7wkg_loantracker(910975ce-0607-4419-9a57-ffc1aaf281c1)
+3m18s       Normal    Killing             pod/backend-65cbff9486-c7wkg     Container backend failed liveness probe, will be restarted
+
+=== DESCRIBE PODS (SANITIZED CONFIGURATION & PROBES) ===
+Name:             backend-65cbff9486-c7wkg
+Namespace:        loantracker
+Priority:         0
+Service Account:  default
+Node:             desktop-control-plane/172.20.0.2
+Start Time:       Thu, 17 Dec 2026 22:26:58 +0530
+Labels:           app=backend
+                  app.kubernetes.io/part-of=loantracker
+                  pod-template-hash=65cbff9486
+Annotations:      <none>
+Status:           Running
+SeccompProfile:   RuntimeDefault
+IP:               10.244.0.5
+IPs:
+  IP:           10.244.0.5
+Controlled By:  ReplicaSet/backend-65cbff9486
+Containers:
+  backend:
+    Container ID:    containerd://71f7e8d2287ee39322ec55cdc598e54f91ee1bf50d8c674491de63481dd407c3
+    Image:           loan-tracker-backend:v1
+    Image ID:        docker.io/library/loan-tracker-backend@sha256:55882307fe64540d5a095bcf4288e6453d9bb05a85c32339fce9840bdc84c594
+    Port:            5001/TCP (http)
+    Host Port:       0/TCP (http)
+    SeccompProfile:  RuntimeDefault
+    State:           Running
+      Started:       Thu, 17 Dec 2026 22:35:30 +0530
+    Last State:      Terminated
+      Reason:        Error
+      Exit Code:     1
+      Started:       Thu, 17 Dec 2026 22:32:15 +0530
+      Finished:      Thu, 17 Dec 2026 22:32:47 +0530
+    Ready:           False
+    Restart Count:   6
+    Limits:
+      cpu:     500m
+      memory:  256Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+    Liveness:   http-get http://:5001/api/health delay=15s timeout=5s period=20s #success=1 #failure=3
+    Readiness:  http-get http://:5001/api/health delay=5s timeout=5s period=10s #success=1 #failure=3
+    Environment Variables from:
+      loantracker-config  ConfigMap  Optional: false
+    Environment:          <none>
+    Mounts:
+      /run/secrets from app-secrets (ro)
+      /tmp from tmp-volume (rw)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  tmp-volume:
+    Type:       EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:     Memory
+    SizeLimit:  64Mi
+  app-secrets:
+    Type:        Secret (a volume populated by a Secret)
+    SecretName:  loantracker-secrets
+    Optional:    false
+QoS Class:       Burstable
+Node-Selectors:  <none>
+Tolerations:     node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                 node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+
+
+Name:             frontend-6d94494b4d-6nv8l
+Namespace:        loantracker
+Priority:         0
+Service Account:  default
+Node:             desktop-control-plane/172.20.0.2
+Start Time:       Thu, 17 Dec 2026 22:26:59 +0530
+Labels:           app=frontend
+                  app.kubernetes.io/part-of=loantracker
+                  pod-template-hash=6d94494b4d
+Annotations:      <none>
+Status:           Running
+SeccompProfile:   RuntimeDefault
+IP:               10.244.0.6
+IPs:
+  IP:           10.244.0.6
+Controlled By:  ReplicaSet/frontend-6d94494b4d
+Containers:
+  frontend:
+    Container ID:    containerd://fc651813f9833cf56e822547ddce4a40e9d23a587ddb3b0655410084fc7ce30c
+    Image:           loan-tracker-frontend:v1
+    Image ID:        docker.io/library/loan-tracker-frontend@sha256:affab5d9b5db5ad2b2b3c51608a9a596e212c09e4957b94d11d7627decc89814
+    Port:            8080/TCP (http)
+    Host Port:       0/TCP (http)
+    SeccompProfile:  RuntimeDefault
+    State:           Running
+      Started:       Thu, 17 Dec 2026 22:27:18 +0530
+    Ready:           True
+    Restart Count:   0
+    Limits:
+      cpu:     250m
+      memory:  128Mi
+    Requests:
+      cpu:        50m
+      memory:     64Mi
+    Liveness:     http-get http://:8080/ delay=10s timeout=5s period=20s #success=1 #failure=3
+    Readiness:    http-get http://:8080/ delay=5s timeout=5s period=10s #success=1 #failure=3
+    Environment:  <none>
+    Mounts:
+      /tmp from tmp-volume (rw)
+      /var/cache/nginx from nginx-cache (rw)
+      /var/run from nginx-run (rw)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  tmp-volume:
+    Type:       EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:     Memory
+    SizeLimit:  16Mi
+  nginx-cache:
+    Type:       EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:     Memory
+    SizeLimit:  32Mi
+  nginx-run:
+    Type:        EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:      Memory
+    SizeLimit:   4Mi
+QoS Class:       Burstable
+Node-Selectors:  <none>
+Tolerations:     node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                 node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+
+=== CONTAINER LOGS (SANITIZED) ===
+--- backend logs ---
+--- backend previous logs ---
+Database connection failed: Could not connect to any servers in your MongoDB Atlas cluster. One common reason is that you're trying to access the database from an IP that isn't whitelisted. Make sure your current IP address is on your Atlas cluster's IP whitelist: https://www.mongodb.com/docs/atlas/security-whitelist/
+--- frontend logs ---
+10.244.0.1 - - [17/Dec/2026:17:03:08 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:03:18 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:03:19 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:03:28 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:03:38 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:03:39 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:03:48 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:03:58 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:03:59 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:04:08 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:04:18 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:04:19 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:04:28 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:04:38 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:04:39 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:04:48 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:04:58 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:04:59 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:05:08 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:05:18 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:05:19 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:05:28 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:05:38 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:05:39 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"
+10.244.0.1 - - [17/Dec/2026:17:05:48 +0000] "GET / HTTP/1.1" 200 409 "-" "kube-probe/1.36" "-"

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loantracker-config
+  namespace: loantracker
+  labels:
+    app.kubernetes.io/part-of: loantracker
+data:
+  PORT: "5001"
+  DB_NAME: "loan_tracker_final"
+  CLIENT_ORIGIN: "http://localhost:5174"

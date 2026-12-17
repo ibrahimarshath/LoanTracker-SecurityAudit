@@ -1,7 +1,7 @@
 # Hardened Container Functional & Security Test Results (A6 After-State)
 
-- **Assessment Date:** `2026-12-16`
-- **Scope:** Full runtime security verification and API CRUD verification through the hardened Docker Compose stack (`compose.yaml`)
+- **Assessment Date:** `2026-12-17`
+- **Scope:** Full runtime security verification and API CRUD verification through the hardened Docker Compose stack (`compose.yaml`) connected live to MongoDB Atlas
 - **Frontend Access URL:** `http://127.0.0.1:5174` (Nginx unprivileged reverse proxy -> internal backend `http://backend:5001`)
 - **Evidence Files:**
   - `reports/after/hardening/backend-inspect.json`
@@ -15,7 +15,7 @@
 
 | Check | Backend Container (`loan-tracker-backend:v1`) | Frontend Container (`loan-tracker-frontend:v1`) | Result |
 |---|---|---|---|
-| **Container Health** | `Up 16 seconds (healthy)` (`5001/tcp` internal only) | `Up 8 seconds (healthy)` (`127.0.0.1:5174->8080/tcp`) | **PASS** |
+| **Container Health** | `Up 43 minutes (healthy)` (`5001/tcp` internal only) | `Up 43 minutes (healthy)` (`127.0.0.1:5174->8080/tcp`) | **PASS** |
 | **Non-root User (`whoami` / `id`)** | `node` (`uid=1000(node) gid=1000(node)`) | `nginx` (`uid=101(nginx) gid=101(nginx)`) | **PASS** |
 | **CapDrop & Bounding Set (`/proc/1/status`)** | `CapDrop=ALL`, `CapEff=0000000000000000`, `CapBnd=0000000000000000` | `CapDrop=ALL`, `CapEff=0000000000000000`, `CapBnd=0000000000000000` | **PASS** |
 | **No New Privileges** | `SecurityOpt=no-new-privileges:true`, `NoNewPrivs: 1` | `SecurityOpt=no-new-privileges:true`, `NoNewPrivs: 1` | **PASS** |
@@ -27,9 +27,9 @@
 
 ---
 
-## 2. End-to-End Application Tests
+## 2. End-to-End Application Tests (Live MongoDB Atlas)
 
-> **Database Note:** Live MongoDB Atlas rejected this host machine's current IP address (whitelist restriction). Functional E2E tests were executed by attaching an ephemeral `mongo:7` container to `backend-net` via `/run/secrets/mongo_uri`, then immediately restoring the production MongoDB Atlas URI in `secrets/mongo_uri.txt` and removing the temporary container so `compose.yaml` stays strictly MongoDB Atlas-backed.
+All E2E functional checks executed directly against the running hardened containers connected to MongoDB Atlas using an isolated synthetic test account (`sprint2_verify_*@example.com`), deleting the temporary test loan record immediately after verification so no real user data was altered.
 
 | Test Case | Endpoint / Target | Observed Response | Status |
 |---|---|---|---|
@@ -42,6 +42,6 @@
 | **Create Loan Application** | `POST /api/loans` | `201 Created` (`status: "pending"`) | **PASS** |
 | **List User Loans** | `GET /api/loans` | `200 OK` (`count=1`) | **PASS** |
 | **Read Single Loan** | `GET /api/loans/:id` | `200 OK` | **PASS** |
-| **Update Loan Application** | `PUT /api/loans/:id` | `200 OK` (`amount=26000`) | **PASS** |
+| **Update Loan Application** | `PUT /api/loans/:id` | `200 OK` (`amount=18000`) | **PASS** |
 | **Delete Loan Application** | `DELETE /api/loans/:id` | `200 OK` | **PASS** |
 | **Logout Cookie Clearing** | `POST /api/auth/logout` | `200 OK` (`token` cookie cleared) | **PASS** |

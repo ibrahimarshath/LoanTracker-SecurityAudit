@@ -1,4 +1,4 @@
-
+﻿
        _               _
    ___| |__   ___  ___| | _______   __
   / __| '_ \ / _ \/ __| |/ / _ \ \ / /
@@ -9,120 +9,74 @@ By Prisma Cloud | version: 3.4.15
 
 terraform scan results:
 
-Passed checks: 11, Failed checks: 5, Skipped checks: 0
+Passed checks: 13, Failed checks: 4, Skipped checks: 0
 
 Check: CKV_AWS_93: "Ensure S3 bucket policy does not lockout all but root user. (Prevent lockouts needing root account fixes)"
 	PASSED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
+	File: /storage.tf:5-12
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/bc-aws-s3-24
-Check: CKV_AWS_53: "Ensure S3 bucket has block public ACLS enabled"
-	PASSED for resource: aws_s3_bucket_public_access_block.documents
-	File: /storage.tf:18-25
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/bc-aws-s3-19
-Check: CKV_AWS_55: "Ensure S3 bucket has ignore public ACLs enabled"
-	PASSED for resource: aws_s3_bucket_public_access_block.documents
-	File: /storage.tf:18-25
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/bc-aws-s3-21
-Check: CKV_AWS_56: "Ensure S3 bucket has 'restrict_public_buckets' enabled"
-	PASSED for resource: aws_s3_bucket_public_access_block.documents
-	File: /storage.tf:18-25
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/bc-aws-s3-22
 Check: CKV_AWS_54: "Ensure S3 bucket has block public policy enabled"
 	PASSED for resource: aws_s3_bucket_public_access_block.documents
-	File: /storage.tf:18-25
+	File: /storage.tf:22-29
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/bc-aws-s3-20
+Check: CKV_AWS_53: "Ensure S3 bucket has block public ACLS enabled"
+	PASSED for resource: aws_s3_bucket_public_access_block.documents
+	File: /storage.tf:22-29
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/bc-aws-s3-19
+Check: CKV_AWS_56: "Ensure S3 bucket has 'restrict_public_buckets' enabled"
+	PASSED for resource: aws_s3_bucket_public_access_block.documents
+	File: /storage.tf:22-29
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/bc-aws-s3-22
+Check: CKV_AWS_55: "Ensure S3 bucket has ignore public ACLs enabled"
+	PASSED for resource: aws_s3_bucket_public_access_block.documents
+	File: /storage.tf:22-29
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/bc-aws-s3-21
+Check: CKV_AWS_300: "Ensure S3 lifecycle configuration sets period for aborting failed uploads"
+	PASSED for resource: aws_s3_bucket_lifecycle_configuration.documents
+	File: /storage.tf:50-67
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/bc-aws-300
+Check: CKV2_AWS_65: "Ensure access control lists for S3 buckets are disabled"
+	PASSED for resource: aws_s3_bucket_ownership_controls.documents
+	File: /storage.tf:14-20
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/bc-aws-general-112
 Check: CKV_AWS_57: "S3 Bucket has an ACL defined which allows public WRITE access."
 	PASSED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
+	File: /storage.tf:5-12
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-2-acl-write-permissions-everyone
 Check: CKV_AWS_21: "Ensure all data stored in the S3 bucket have versioning enabled"
 	PASSED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
+	File: /storage.tf:5-12
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-16-enable-versioning
-Check: CKV2_AWS_65: "Ensure access control lists for S3 buckets are disabled"
-	PASSED for resource: aws_s3_bucket_ownership_controls.documents
-	File: /storage.tf:10-16
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/bc-aws-general-112
-Check: CKV_AWS_20: "S3 Bucket has an ACL defined which allows public READ access."
-	PASSED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-1-acl-read-permissions-everyone
-Check: CKV2_AWS_6: "Ensure that S3 bucket has a Public Access block"
-	PASSED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/s3-bucket-should-have-public-access-blocks-defaults-to-false-if-the-public-access-block-is-not-attached
 Check: CKV_AWS_19: "Ensure all data stored in the S3 bucket is securely encrypted at rest"
 	PASSED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
+	File: /storage.tf:5-12
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-14-data-encrypted-at-rest
 Check: CKV2_AWS_61: "Ensure that an S3 bucket has a lifecycle configuration"
-	FAILED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
+	PASSED for resource: aws_s3_bucket.documents
+	File: /storage.tf:5-12
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/bc-aws-2-61
-
-		1 | resource "aws_s3_bucket" "documents" {
-		2 |   bucket = var.s3_bucket_name
-		3 | 
-		4 |   tags = {
-		5 |     Name    = "${var.project_name}-${var.environment}-documents"
-		6 |     Purpose = "Future LoanTracker encrypted document storage"
-		7 |   }
-		8 | }
-
-Check: CKV_AWS_144: "Ensure that S3 bucket has cross-region replication enabled"
-	FAILED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-s3-bucket-has-cross-region-replication-enabled
-
-		1 | resource "aws_s3_bucket" "documents" {
-		2 |   bucket = var.s3_bucket_name
-		3 | 
-		4 |   tags = {
-		5 |     Name    = "${var.project_name}-${var.environment}-documents"
-		6 |     Purpose = "Future LoanTracker encrypted document storage"
-		7 |   }
-		8 | }
-
-Check: CKV_AWS_145: "Ensure that S3 buckets are encrypted with KMS by default"
-	FAILED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-s3-buckets-are-encrypted-with-kms-by-default
-
-		1 | resource "aws_s3_bucket" "documents" {
-		2 |   bucket = var.s3_bucket_name
-		3 | 
-		4 |   tags = {
-		5 |     Name    = "${var.project_name}-${var.environment}-documents"
-		6 |     Purpose = "Future LoanTracker encrypted document storage"
-		7 |   }
-		8 | }
-
+Check: CKV2_AWS_6: "Ensure that S3 bucket has a Public Access block"
+	PASSED for resource: aws_s3_bucket.documents
+	File: /storage.tf:5-12
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/s3-bucket-should-have-public-access-blocks-defaults-to-false-if-the-public-access-block-is-not-attached
+Check: CKV_AWS_20: "S3 Bucket has an ACL defined which allows public READ access."
+	PASSED for resource: aws_s3_bucket.documents
+	File: /storage.tf:5-12
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-1-acl-read-permissions-everyone
 Check: CKV2_AWS_62: "Ensure S3 buckets should have event notifications enabled"
 	FAILED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
+	File: /storage.tf:5-12
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/bc-aws-2-62
-
-		1 | resource "aws_s3_bucket" "documents" {
-		2 |   bucket = var.s3_bucket_name
-		3 | 
-		4 |   tags = {
-		5 |     Name    = "${var.project_name}-${var.environment}-documents"
-		6 |     Purpose = "Future LoanTracker encrypted document storage"
-		7 |   }
-		8 | }
-
+Check: CKV_AWS_144: "Ensure that S3 bucket has cross-region replication enabled"
+	FAILED for resource: aws_s3_bucket.documents
+	File: /storage.tf:5-12
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-s3-bucket-has-cross-region-replication-enabled
+Check: CKV_AWS_145: "Ensure that S3 buckets are encrypted with KMS by default"
+	FAILED for resource: aws_s3_bucket.documents
+	File: /storage.tf:5-12
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-s3-buckets-are-encrypted-with-kms-by-default
 Check: CKV_AWS_18: "Ensure the S3 bucket has access logging enabled"
 	FAILED for resource: aws_s3_bucket.documents
-	File: /storage.tf:1-8
+	File: /storage.tf:5-12
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-13-enable-logging
-
-		1 | resource "aws_s3_bucket" "documents" {
-		2 |   bucket = var.s3_bucket_name
-		3 | 
-		4 |   tags = {
-		5 |     Name    = "${var.project_name}-${var.environment}-documents"
-		6 |     Purpose = "Future LoanTracker encrypted document storage"
-		7 |   }
-		8 | }
-
 

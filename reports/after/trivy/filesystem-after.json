@@ -3,8 +3,8 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a25a19-8656-7903-9efc-bf9f2f2adc55",
-  "CreatedAt": "2026-12-09T09:19:11.958593961Z",
+  "ReportID": "01a28342-2603-7829-946e-b66453ce323b",
+  "CreatedAt": "2026-12-17T09:08:00.131537634Z",
   "ArtifactName": "/repo/Final-app",
   "ArtifactType": "filesystem",
   "Results": [
@@ -3319,6 +3319,7 @@
             }
           },
           "References": [
+            "https://advisory.echohq.com/cve/CVE-2026-140006",
             "https://github.com/isaacs/minimatch",
             "https://github.com/isaacs/minimatch/commit/784603e09641970d2ba2caf8c73a95d1015cc67d",
             "https://github.com/isaacs/minimatch/security/advisories/GHSA-c859-jr93-m5j4",

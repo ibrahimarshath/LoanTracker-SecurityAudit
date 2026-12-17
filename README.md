@@ -255,9 +255,10 @@ Trivy (`aquasec/trivy:0.77.0`) assesses `Final-app` Docker images (`loan-tracker
 
 ## 8. Terraform & Checkov IaC Security (A3 & A4)
 
-The `terraform/` directory defines a non-deployed AWS baseline (VPC, subnets, VPC Flow Logs, least-privilege SG, encrypted EC2 with IMDSv2, scoped IAM role, and private AES-256 versioned S3 bucket). **Never run `terraform apply` or `terraform destroy`.**
-- **Checkov `3.4.15` Results (`Before -> After`):** `74 -> 95` passed checks, `15 -> 6` failed checks (`83.15% -> 94.06%` pass rate; all `9` baseline lab findings resolved, with `6` enterprise advisory checks documented honestly).
-- **Report Location:** [`reports/checkov/infrastructure-security-report.md`](reports/checkov/infrastructure-security-report.md) and [`terraform/README.md`](terraform/README.md).
+The `terraform/` directory defines a non-deployed AWS baseline in `ap-south-1` (VPC, subnets, VPC Flow Logs, fail-closed SG/NACL until real trusted CIDRs are set, dynamic AL2023 EC2 with IMDSv2 + termination protection, SSM + S3-scoped IAM role, and private AES-256 versioned S3 bucket with `$0` lifecycle cleanup). **Never run `terraform apply` or `terraform destroy`.**
+- **Checkov `3.4.15` Results (`Before -> After`):** `74 -> 106` passed checks, `15 -> 5` failed checks (`83.15% -> 95.50%` pass rate across `37` resources; all `9` baseline lab findings + `CKV2_AWS_6`/`61` resolved, with `5` cost-bearing checks documented honestly).
+- **Read-Only Plan (`prowler-audit`):** `Plan: 33 to add, 0 to change, 0 to destroy` (`ap-south-1`).
+- **Report Location:** [`reports/checkov/infrastructure-security-report.md`](reports/checkov/infrastructure-security-report.md), [`reports/terraform/prowler-remediation-mapping.md`](reports/terraform/prowler-remediation-mapping.md), and [`terraform/README.md`](terraform/README.md).
 
 ## 9. Prowler AWS Cloud Security Assessment (A5)
 

@@ -12,7 +12,7 @@
 | **Student ID** | AU24UG-016 |
 | **Project Name** | LoanTracker – Security Audit (`Final-app/`) |
 | **GitHub Repository URL** | https://github.com/ibrahimarshath/LoanTracker-SecurityAudit.git |
-| **Assessment Date** | `2026-12-16` |
+| **Assessment Date** | `2026-12-17` |
 | **Docker Engine Version** | `29.10.1` (`Docker Desktop 4.101.0`, `linux/amd64`) |
 | **Reference** | `A6_Docker_Hardening_Examples_1-9_HalfWay.pdf` (Docker Hardening Examples 1–9) |
 
@@ -55,5 +55,5 @@ Apply Docker runtime security hardening controls to the `Final-app/` MERN stack 
 
 - **Before Evidence:** `reports/before/hardening/` (`container-inspect.json`, `docker-compose-ps.txt`, `docker-images.txt`, `docker-version.txt`, `baseline-runtime-checks.txt`, `baseline-security-assessment.md`)
 - **After Evidence:** `reports/after/hardening/` (`backend-inspect.json`, `frontend-inspect.json`, `docker-compose-ps.txt`, `hardened-container-verification.txt`, `application-test-results.md`)
-- **Functional E2E Verification:** Confirmed SPA headers, healthcheck, unauthenticated `401` denial, registration, login (`HttpOnly; Secure; SameSite=Strict` cookie), `me`, Loan CRUD (`POST`/`GET`/`PUT`/`DELETE`), and logout all succeed over hardened containers.
-- **Limitation Noted:** Kubernetes hardening (Part B of A6) is outside the current single-host Docker Compose scope, and live Atlas DB connection from this host requires updating MongoDB Atlas Network Access with the host's current IP address.
+- **Functional E2E Verification:** Confirmed SPA headers, healthcheck, unauthenticated `401` denial, registration, login (`HttpOnly; Secure; SameSite=Strict` cookie), `me`, Loan CRUD (`POST`/`GET`/`PUT`/`DELETE`), and logout all succeed over hardened containers connected live to MongoDB Atlas.
+- **Limitation Noted:** Kubernetes hardening (Part B of A6) is explicitly excluded from this single-host Docker Compose assessment.

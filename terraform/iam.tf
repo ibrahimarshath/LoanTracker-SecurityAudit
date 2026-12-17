@@ -45,3 +45,9 @@ resource "aws_iam_instance_profile" "app_profile" {
   name = "${var.project_name}-${var.environment}-app-profile"
   role = aws_iam_role.app_role.name
 }
+
+# Attach least-privilege AWS Systems Manager core policy for private Session Manager administration without SSH/public IP.
+resource "aws_iam_role_policy_attachment" "ssm_core" {
+  role       = aws_iam_role.app_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}

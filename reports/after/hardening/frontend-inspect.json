@@ -1,6 +1,6 @@
 ﻿{
-    "Id":  "8aca80461235034d078fb81e5d7c2e70226ba4c287b736a0e6192f2bb6b0bd98",
-    "Created":  "2026-12-16T15:39:31.509034489Z",
+    "Id":  "28feb70ecd936e024fd74af294077ba6acea6e1c25b6889c2012236ab5029dac",
+    "Created":  "2026-12-17T08:27:49.038523028Z",
     "Path":  "/docker-entrypoint.sh",
     "Args":  [
                  "nginx",
@@ -14,28 +14,52 @@
                   "Restarting":  false,
                   "OOMKilled":  false,
                   "Dead":  false,
-                  "Pid":  6016,
+                  "Pid":  1168,
                   "ExitCode":  0,
                   "Error":  "",
-                  "StartedAt":  "2026-12-16T15:39:39.374034068Z",
+                  "StartedAt":  "2026-12-17T08:27:55.802813811Z",
                   "FinishedAt":  "0001-01-01T00:00:00Z",
                   "Health":  {
                                  "Status":  "healthy",
                                  "FailingStreak":  0,
                                  "Log":  [
                                              {
-                                                 "Start":  "2026-12-16T15:39:44.374856245Z",
-                                                 "End":  "2026-12-16T15:39:44.572949928Z",
+                                                 "Start":  "2026-12-17T09:09:18.727859093Z",
+                                                 "End":  "2026-12-17T09:09:19.109655788Z",
+                                                 "ExitCode":  0,
+                                                 "Output":  ""
+                                             },
+                                             {
+                                                 "Start":  "2026-12-17T09:09:49.111112422Z",
+                                                 "End":  "2026-12-17T09:09:50.006662012Z",
+                                                 "ExitCode":  0,
+                                                 "Output":  ""
+                                             },
+                                             {
+                                                 "Start":  "2026-12-17T09:10:20.007549878Z",
+                                                 "End":  "2026-12-17T09:10:20.307248963Z",
+                                                 "ExitCode":  0,
+                                                 "Output":  ""
+                                             },
+                                             {
+                                                 "Start":  "2026-12-17T09:10:50.308814906Z",
+                                                 "End":  "2026-12-17T09:10:50.618804437Z",
+                                                 "ExitCode":  0,
+                                                 "Output":  ""
+                                             },
+                                             {
+                                                 "Start":  "2026-12-17T09:11:20.619921396Z",
+                                                 "End":  "2026-12-17T09:11:20.811500238Z",
                                                  "ExitCode":  0,
                                                  "Output":  ""
                                              }
                                          ]
                              }
               },
-    "Image":  "sha256:b2d72929faf39189b560c667465ca58b16393f47ce983f6251c3882911d0e089",
-    "ResolvConfPath":  "/var/lib/docker/containers/8aca80461235034d078fb81e5d7c2e70226ba4c287b736a0e6192f2bb6b0bd98/resolv.conf",
-    "HostnamePath":  "/var/lib/docker/containers/8aca80461235034d078fb81e5d7c2e70226ba4c287b736a0e6192f2bb6b0bd98/hostname",
-    "HostsPath":  "/var/lib/docker/containers/8aca80461235034d078fb81e5d7c2e70226ba4c287b736a0e6192f2bb6b0bd98/hosts",
+    "Image":  "sha256:22738fd1222da888f0b49eb7c58e4d02fe4a8f1543397fef591f526dbefa31cf",
+    "ResolvConfPath":  "/var/lib/docker/containers/28feb70ecd936e024fd74af294077ba6acea6e1c25b6889c2012236ab5029dac/resolv.conf",
+    "HostnamePath":  "/var/lib/docker/containers/28feb70ecd936e024fd74af294077ba6acea6e1c25b6889c2012236ab5029dac/hostname",
+    "HostsPath":  "/var/lib/docker/containers/28feb70ecd936e024fd74af294077ba6acea6e1c25b6889c2012236ab5029dac/hosts",
     "LogPath":  "",
     "Name":  "/loantracker-securityaudit-frontend-1",
     "RestartCount":  0,
@@ -169,7 +193,7 @@
 
                ],
     "Config":  {
-                   "Hostname":  "8aca80461235",
+                   "Hostname":  "28feb70ecd93",
                    "Domainname":  "",
                    "User":  "101:101",
                    "AttachStdin":  false,
@@ -216,7 +240,7 @@
                                   "com.docker.compose.config-hash":  "a1d9cf29924969b5012ac84b92bb160d39fa77d71122a9e96e070be8132656a3",
                                   "com.docker.compose.container-number":  "1",
                                   "com.docker.compose.depends_on":  "backend:service_healthy:false",
-                                  "com.docker.compose.image":  "sha256:6356f2b78af4866527c3d8cfac6437a8c6925ad70971473021c2a7b43210e6fe",
+                                  "com.docker.compose.image":  "sha256:ed96bc7067a676dc3a98f86704ff49331b64fcd011939d775b4a1bfe0326fdf3",
                                   "com.docker.compose.oneoff":  "False",
                                   "com.docker.compose.project":  "loantracker-securityaudit",
                                   "com.docker.compose.project.config_files":  "D:\\Cybersec IA\\LoanTracker-SecurityAudit\\compose.yaml",
@@ -236,8 +260,8 @@
                    "StopSignal":  "SIGQUIT"
                },
     "NetworkSettings":  {
-                            "SandboxID":  "7cecfc9b861bb5213f2c1fce7f858562d6fb0499096300d54b5754fbb035d45a",
-                            "SandboxKey":  "/var/run/docker/netns/7cecfc9b861b",
+                            "SandboxID":  "5c8e969b17619acf6d9c73711cb51d418b7ba7bb50afe0bbe79142d24ed5b727",
+                            "SandboxKey":  "/var/run/docker/netns/5c8e969b1761",
                             "Ports":  {
                                           "8080/tcp":  [
                                                            {
@@ -256,11 +280,11 @@
                                                                                                         ],
                                                                                             "DriverOpts":  null,
                                                                                             "GwPriority":  0,
-                                                                                            "NetworkID":  "59790a4307e103c2d92b5a5aac9cee65556f5587f300c67f7f5c9e74638eff4c",
-                                                                                            "EndpointID":  "2a896efb5723ff044df13050f927f9ba7cec646593b549bf7ad85efe9f068fbd",
-                                                                                            "Gateway":  "172.20.0.1",
-                                                                                            "IPAddress":  "172.20.0.3",
-                                                                                            "MacAddress":  "6a:c8:10:89:d4:b1",
+                                                                                            "NetworkID":  "173ceb5752c332e7f2b214cec5433dd5aecaf8535d3ae8fa86a5c1d89f314f52",
+                                                                                            "EndpointID":  "2191a4d453a774e9ac153b6b083d79bf508a21c3efec0bdd1ddc2ac666c93079",
+                                                                                            "Gateway":  "172.19.0.1",
+                                                                                            "IPAddress":  "172.19.0.3",
+                                                                                            "MacAddress":  "9a:3f:2f:2d:b7:6f",
                                                                                             "IPPrefixLen":  16,
                                                                                             "IPv6Gateway":  "",
                                                                                             "GlobalIPv6Address":  "",
@@ -268,14 +292,14 @@
                                                                                             "DNSNames":  [
                                                                                                              "loantracker-securityaudit-frontend-1",
                                                                                                              "frontend",
-                                                                                                             "8aca80461235"
+                                                                                                             "28feb70ecd93"
                                                                                                          ]
                                                                                         }
                                          }
                         },
     "ImageManifestDescriptor":  {
                                     "mediaType":  "application/vnd.oci.image.manifest.v1+json",
-                                    "digest":  "sha256:6356f2b78af4866527c3d8cfac6437a8c6925ad70971473021c2a7b43210e6fe",
+                                    "digest":  "sha256:ed96bc7067a676dc3a98f86704ff49331b64fcd011939d775b4a1bfe0326fdf3",
                                     "size":  2568,
                                     "platform":  {
                                                      "architecture":  "amd64",

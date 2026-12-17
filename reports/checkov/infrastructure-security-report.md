@@ -15,7 +15,7 @@
 | **Project Name** | LoanTracker – Security Audit |
 | **Application Architecture** | Containerized MERN Loan Tracker (`Final-app/` backend/frontend, MongoDB Atlas) |
 | **GitHub Repository URL** | https://github.com/ibrahimarshath/LoanTracker-SecurityAudit.git |
-| **Assessment Date** | 2026-12-14 |
+| **Assessment Date** | `2026-12-17` (Baseline captured `2026-12-14`, final hardening & re-verification `2026-12-17`) |
 | **Artefact** | A4 – Infrastructure Security Assessment Using Checkov (Baseline + Remediation) |
 
 ---
@@ -118,12 +118,14 @@ Checkov `3.4.15` also reported `CKV2_AWS_6` (coupled with `block_public_acls = f
 | `network.tf` | `CKV_AWS_231` | Deleted the unused `aws_network_acl_rule.public_rdp_ingress` (`3389`) rule completely. |
 | `security.tf` | `CKV_AWS_24` | Updated `aws_vpc_security_group_ingress_rule.ssh_admin` `cidr_ipv4` from `"0.0.0.0/0"` back to `var.ssh_trusted_cidr` (enforced by `variables.tf` validation never to equal `0.0.0.0/0`). |
 | `compute.tf` | `CKV_AWS_8` | Enabled EBS encryption at rest (`root_block_device.encrypted = true`), while retaining `iam_instance_profile = aws_iam_instance_profile.app_profile.name`, `metadata_options.http_tokens = "required"` (IMDSv2), `ebs_optimized = true`, `monitoring = true`, and `associate_public_ip_address = false`. |
-| `iam.tf` | `CKV_AWS_355` | Replaced `Resource = "*"` with `Resource = aws_s3_bucket.documents.arn` inside `aws_iam_role_policy.app_policy`. |
-| `storage.tf` | `CKV_AWS_53`, `CKV2_AWS_6` | Set `block_public_acls = true` inside `aws_s3_bucket_public_access_block.documents` alongside existing `BucketOwnerEnforced` ownership controls, `Enabled` versioning, and `AES256` server-side encryption. |
+| `iam.tf` | `CKV_AWS_355` | Replaced `Resource = "*"` with resource-scoped bucket/object ARNs (`aws_s3_bucket.documents.arn` and `/*`), plus attached `AmazonSSMManagedInstanceCore` for zero-SSH Session Manager administration. |
+| `storage.tf` | `CKV_AWS_53`, `CKV2_AWS_6`, `CKV2_AWS_61` | Set `block_public_acls = true` (`BucketOwnerEnforced`, `Enabled` versioning, `AES256`), added dynamic account/region bucket naming, and added `$0` S3 lifecycle rule (`cleanup-noncurrent-and-multipart`). |
+| `provider.tf` / `variables.tf` | Region / CIDR / AMI safety | Aligned region/AZ to `ap-south-1`/`ap-south-1a`, replaced stale AMI with dynamic AL2023 lookup, removed `203.0.113.10/32` test CIDRs (fail-closed `null` defaults), and added `disable_api_termination = true` + `aws:SourceAccount` Flow Logs trust condition. |
 
-**Terraform Verification After Remediation:**
+**Terraform Verification After Final Remediation (`prowler-audit` read-only):**
 - `terraform -chdir=terraform fmt -recursive` → **PASS** (`exit 0`)
-- `terraform -chdir=terraform validate` → **PASS** (`Success! The configuration is valid.`, `exit 0`)
+- `terraform -chdir=terraform validate` → **PASS** (`Success! The configuration is valid.`, `0` errors)
+- `terraform -chdir=terraform plan` → **PASS** (`Plan: 33 to add, 0 to change, 0 to destroy` in `ap-south-1`)
 
 ---
 
@@ -133,38 +135,37 @@ Checkov `3.4.15` also reported `CKV2_AWS_6` (coupled with `block_public_acls = f
 
 | Metric | Before | After |
 |---|---:|---:|
-| **Passed checks** | 74 | 95 |
-| **Failed checks** | 15 | 6 |
+| **Passed checks** | 74 | 106 |
+| **Failed checks** | 15 | 5 |
 | **Skipped checks** | 0 | 0 |
-| **Resources scanned** | 28 | 32 |
-| **Pass rate** | 83.15% | 94.06% |
+| **Resources scanned** | 28 | 37 |
+| **Pass rate** | 83.15% | 95.50% |
 
-### File-Wise Directory Scan Comparison (`-d /tf`)
+### File-Wise Comparison (`after/checkov/*-report.txt` Single-File & Directory Scans)
 
-| Terraform file | Before findings | After findings | Notes |
+| Terraform file | Before failed | After failed (`-d` / `-f`) | Notes |
 |---|---:|---:|---|
-| `network.tf` | 5 | 1 | All 5 baseline network findings (`CKV2_AWS_11`, `12`, `CKV_AWS_130`, `232`, `231`) resolved; 1 new policy (`CKV_AWS_158`: KMS encryption on the newly created CloudWatch Log Group) reported. |
-| `security.tf` | 1 | 0 | `CKV_AWS_24` resolved (`0` in directory scan; single-file `-f` scan still flags `CKV2_AWS_5` because EC2 attachment is defined in `compute.tf`). |
-| `compute.tf` | 1 | 0 | `CKV_AWS_8` resolved (`7` passed, `0` failed). |
-| `iam.tf` | 1 | 0 | `CKV_AWS_355` resolved (`13` passed, `0` failed). |
-| `storage.tf` | 7 | 5 | `CKV_AWS_53` and coupled `CKV2_AWS_6` resolved; 5 native Checkov S3 compliance checks remain on `aws_s3_bucket.documents`. |
-| `variables.tf` | 0 | 0 | Clean before and after. |
+| `network.tf` | 5 | 1 | All 5 baseline findings resolved; `CKV_AWS_158` (Flow Logs KMS CMK) intentionally omitted for student cost control (`52` passed, `1` failed). |
+| `security.tf` | 1 | 0 (`1` in `-f`) | `CKV_AWS_24` resolved (`0` in `-d`; `-f` shows cross-file `CKV2_AWS_5` because EC2 attachment lives in `compute.tf`; `20` passed, `1` failed in `-f`). |
+| `compute.tf` | 1 | 0 | `CKV_AWS_8` resolved; dynamic AL2023 AMI + termination protection pass cleanly (`8` passed, `0` failed). |
+| `iam.tf` | 1 | 0 | `CKV_AWS_355` resolved; least-privilege S3 policy + `AmazonSSMManagedInstanceCore` pass cleanly (`8` passed, `0` failed). |
+| `storage.tf` | 7 | 4 (`5` in `-d`) | `CKV_AWS_53`, `CKV2_AWS_6`, and `CKV2_AWS_61` resolved; `4` failed in `-f` (`13` passed) plus directory-evaluated `CKV2_AWS_62`. |
+| `variables.tf` | 0 | 0 | Clean before and after (`203.0.113.10/32` and placeholder bucket defaults purged). |
 | `outputs.tf` | 0 | 0 | Clean before and after. |
 
 ---
 
-## 10. Remaining Findings (`after-report.json` — 6 Failed Checks)
+## 10. Remaining Findings (`after-report.json` — 5 Failed Checks)
 
-Checkov was **not** suppressed (`skipped: 0`). Six non-suppressed policies remain in `reports/after/checkov/after-report.json` for architectural reasons:
+Checkov was **not** suppressed (`skipped: 0`). Five non-suppressed checks remain in `reports/after/checkov/after-report.json` because enabling them requires recurring paid resources or multi-bucket/multi-region infrastructure disproportionate to this student dev baseline:
 
-| Policy ID | File | Resource | Reason & Recommended Future Action |
+| Policy ID | File | Resource | Criticality vs. Cost Rationale & Future Production Action |
 |---|---|---|---|
-| `CKV_AWS_158` | `network.tf` | `aws_cloudwatch_log_group.vpc_flow_logs` | New VPC Flow Logs CloudWatch Log Group uses default AWS-managed encryption instead of a customer-managed KMS key. **Action:** Provision an `aws_kms_key` with a CloudWatch Logs resource policy and attach `kms_key_id`. |
-| `CKV_AWS_145` | `storage.tf` | `aws_s3_bucket.documents` | S3 bucket uses `SSE-S3` (`AES256`) with bucket keys enabled rather than a customer-managed KMS key (`aws:kms`). **Action:** Upgrade `sse_algorithm` to `"aws:kms"` with a dedicated KMS CMK if key rotation/audit control is required. |
-| `CKV_AWS_18` | `storage.tf` | `aws_s3_bucket.documents` | S3 server access logging (`aws_s3_bucket_logging`) is not configured. **Action:** Provision a dedicated S3 access-log bucket and attach `aws_s3_bucket_logging` in production/A5 hardening. |
-| `CKV_AWS_144` | `storage.tf` | `aws_s3_bucket.documents` | S3 Cross-Region Replication (CRR) is not configured for this single-region dev template. **Action:** Configure CRR to a secondary region if production disaster-recovery SLA requires multi-region replication. |
-| `CKV2_AWS_61` | `storage.tf` | `aws_s3_bucket.documents` | No `aws_s3_bucket_lifecycle_configuration` transitions/expirations are defined. **Action:** Add lifecycle rules (e.g., Glacier/Intelligent-Tiering transition and noncurrent version expiration). |
-| `CKV2_AWS_62` | `storage.tf` | `aws_s3_bucket.documents` | No `aws_s3_bucket_notification` (SNS/SQS/EventBridge) is configured. **Action:** Add bucket event notifications if downstream document-processing triggers are introduced. |
+| `CKV_AWS_158` | `network.tf` | `aws_cloudwatch_log_group.vpc_flow_logs` | Uses AWS-managed CloudWatch encryption rather than a customer-managed KMS CMK (**`~$1/month`** per CMK + KMS API charges). **Action:** Attach dedicated `aws_kms_key` before production compliance workloads. |
+| `CKV_AWS_145` | `storage.tf` | `aws_s3_bucket.documents` | Uses `SSE-S3` (`AES256`) with `bucket_key_enabled = true` (`$0` key fee) rather than a KMS CMK (**`~$1/month`**). Non-critical for static dev placeholder while bucket remains encrypted. **Action:** Upgrade `sse_algorithm` to `"aws:kms"` when KMS key rotation is required. |
+| `CKV_AWS_18` | `storage.tf` | `aws_s3_bucket.documents` | Separate S3 server access-logging target bucket omitted to avoid extra bucket/log-storage costs (`$0` saved). **Action:** Provision an access-log bucket in production. |
+| `CKV_AWS_144` | `storage.tf` | `aws_s3_bucket.documents` | Cross-Region Replication (CRR) requires a secondary-region S3 bucket plus inter-region data transfer fees; inappropriate for single-region (`ap-south-1`) student dev. **Action:** Add secondary-region CRR if DR SLA requires it. |
+| `CKV2_AWS_62` | `storage.tf` | `aws_s3_bucket.documents` | S3 event notifications (SNS/SQS/Lambda) omitted until document-processing integration is built. **Action:** Add `aws_s3_bucket_notification` when downstream workers are added. |
 
 ---
 
@@ -180,11 +181,11 @@ Checkov was **not** suppressed (`skipped: 0`). Six non-suppressed policies remai
   - `reports/after/checkov/after-report.json`
   - `reports/after/checkov/after-report.txt`
   - `reports/after/checkov/after-report.xml`
-  - `reports/after/checkov/network-report.txt` (`Passed: 40, Failed: 1, Skipped: 0`)
+  - `reports/after/checkov/network-report.txt` (`Passed: 52, Failed: 1, Skipped: 0`)
   - `reports/after/checkov/security-report.txt` (`Passed: 20, Failed: 1, Skipped: 0` — cross-file `CKV2_AWS_5` only)
-  - `reports/after/checkov/compute-report.txt` (`Passed: 7, Failed: 0, Skipped: 0`)
-  - `reports/after/checkov/iam-report.txt` (`Passed: 13, Failed: 0, Skipped: 0`)
-  - `reports/after/checkov/storage-report.txt` (`Passed: 11, Failed: 5, Skipped: 0`)
+  - `reports/after/checkov/compute-report.txt` (`Passed: 8, Failed: 0, Skipped: 0`)
+  - `reports/after/checkov/iam-report.txt` (`Passed: 8, Failed: 0, Skipped: 0`)
+  - `reports/after/checkov/storage-report.txt` (`Passed: 13, Failed: 4, Skipped: 0`)
 - **Consolidated Assessment Report:**
   - `reports/checkov/infrastructure-security-report.md`
 
@@ -192,4 +193,4 @@ Checkov was **not** suppressed (`skipped: 0`). Six non-suppressed policies remai
 
 ## 12. Final Conclusion
 
-All **9 intentional baseline findings** (plus coupled check `CKV2_AWS_6`) were successfully remediated and verified in `terraform/`, increasing Checkov's directory scan pass rate from **83.15%** (`74` passed, `15` failed across `28` resources) to **94.06%** (`95` passed, `6` failed across `32` resources, `0` skipped, `0` parsing errors). Specifically, `security.tf`, `compute.tf`, and `iam.tf` reached `0` directory-scan findings, `network.tf` eliminated all 5 baseline network findings (with 1 new KMS recommendation `CKV_AWS_158` on the added CloudWatch Log Group), and `storage.tf` resolved public-ACL exposure (`CKV_AWS_53` / `CKV2_AWS_6`) while transparently retaining 5 enterprise S3 hardening checks (`CKV_AWS_18`, `144`, `145`, `CKV2_AWS_61`, `62`) for future production/CSPM (A5) evaluation. All baseline evidence files in `reports/before/checkov/` remain untouched, and no AWS infrastructure was provisioned.
+All **9 intentional baseline findings** (plus coupled `CKV2_AWS_6` and `CKV2_AWS_61`) and operational hardening checks (`ap-south-1` alignment, dynamic AL2023 AMI lookup, fail-closed `null` CIDRs, `$0` S3 lifecycle cleanup, SSM Session Manager core policy, EC2 termination protection, and Flow Logs `aws:SourceAccount` trust condition) were remediated and verified in `terraform/`, raising Checkov's directory pass rate from **83.15%** (`74` passed, `15` failed across `28` resources) to **95.50%** (`106` passed, `5` failed across `37` resources, `0` skipped, `0` parsing errors). All baseline evidence files in `reports/before/checkov/` remain untouched, and no AWS infrastructure was provisioned.

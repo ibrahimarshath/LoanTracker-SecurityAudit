@@ -1,4 +1,4 @@
-
+﻿
        _               _
    ___| |__   ___  ___| | _______   __
   / __| '_ \ / _ \/ __| |/ / _ \ \ / /
@@ -9,57 +9,37 @@ By Prisma Cloud | version: 3.4.15
 
 terraform scan results:
 
-Passed checks: 13, Failed checks: 0, Skipped checks: 0
+Passed checks: 8, Failed checks: 0, Skipped checks: 0
 
-Check: CKV_AWS_274: "Disallow IAM roles, users, and groups from using the AWS AdministratorAccess policy"
-	PASSED for resource: aws_iam_role.app_role
-	File: /iam.tf:1-20
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-274
-Check: CKV_AWS_60: "Ensure IAM role allows only specific services or principals to assume it"
-	PASSED for resource: aws_iam_role.app_role
-	File: /iam.tf:1-20
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-44
-Check: CKV_AWS_393: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order on IAM role"
-	PASSED for resource: aws_iam_role.app_role
-	File: /iam.tf:1-20
 Check: CKV_AWS_61: "Ensure AWS IAM policy does not allow assume role permission across all services"
 	PASSED for resource: aws_iam_role.app_role
 	File: /iam.tf:1-20
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
+Check: CKV_AWS_60: "Ensure IAM role allows only specific services or principals to assume it"
+	PASSED for resource: aws_iam_role.app_role
+	File: /iam.tf:1-20
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-44
+Check: CKV_AWS_274: "Disallow IAM roles, users, and groups from using the AWS AdministratorAccess policy"
+	PASSED for resource: aws_iam_role.app_role
+	File: /iam.tf:1-20
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-274
+Check: CKV_AWS_393: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order on IAM role"
+	PASSED for resource: aws_iam_role.app_role
+	File: /iam.tf:1-20
 Check: CKV_AWS_63: "Ensure no IAM policies documents allow "*" as a statement's actions"
 	PASSED for resource: aws_iam_role_policy.app_policy
-	File: /iam.tf:22-37
+	File: /iam.tf:22-42
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-48
-Check: CKV_AWS_288: "Ensure IAM policies does not allow data exfiltration"
-	PASSED for resource: aws_iam_role_policy.app_policy
-	File: /iam.tf:22-37
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-288
-Check: CKV_AWS_290: "Ensure IAM policies does not allow write access without constraints"
-	PASSED for resource: aws_iam_role_policy.app_policy
-	File: /iam.tf:22-37
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-290
 Check: CKV_AWS_62: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
 	PASSED for resource: aws_iam_role_policy.app_policy
-	File: /iam.tf:22-37
+	File: /iam.tf:22-42
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
-Check: CKV_AWS_287: "Ensure IAM policies does not allow credentials exposure"
-	PASSED for resource: aws_iam_role_policy.app_policy
-	File: /iam.tf:22-37
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-287
-Check: CKV_AWS_289: "Ensure IAM policies does not allow permissions management / resource exposure without constraints"
-	PASSED for resource: aws_iam_role_policy.app_policy
-	File: /iam.tf:22-37
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-289
-Check: CKV_AWS_355: "Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions"
-	PASSED for resource: aws_iam_role_policy.app_policy
-	File: /iam.tf:22-37
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-355
-Check: CKV_AWS_286: "Ensure IAM policies does not allow privilege escalation"
-	PASSED for resource: aws_iam_role_policy.app_policy
-	File: /iam.tf:22-37
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-286
-Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
-	PASSED for resource: aws_iam_role_policy.app_policy
-	File: /iam.tf:22-37
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
+Check: CKV_AWS_274: "Disallow IAM roles, users, and groups from using the AWS AdministratorAccess policy"
+	PASSED for resource: aws_iam_role_policy_attachment.ssm_core
+	File: /iam.tf:50-53
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-274
+Check: CKV2_AWS_56: "Ensure AWS Managed IAMFullAccess IAM policy is not used."
+	PASSED for resource: aws_iam_role_policy_attachment.ssm_core
+	File: /iam.tf:50-53
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-56
 

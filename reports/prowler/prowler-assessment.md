@@ -66,7 +66,7 @@ Both scans executed identically against the same six AWS service scopes in `ap-s
 
 ## 8. Actual Baseline Findings Summary
 
-From `reports/before/prowler/prowler-output-966765630603-20261216054631.csv` and `.ocsf.json`:
+From `reports/before/prowler/prowler-output-<account-id>-20261216054631.csv` and `.ocsf.json`:
 - **Checks Executed:** `201 / 201`
 - **Evaluated Findings:** `72` (`34 PASS [47.22%]`, `38 FAIL [52.78%]`, `0 Muted`)
 - **Severity Breakdown of Failures:** `3 Critical`, `6 High`, `26 Medium`, `3 Low`
@@ -153,14 +153,14 @@ Verification re-scan executed on `2026-12-16` with identical Prowler version (`5
 ## 12. Evidence File Locations
 
 - **Baseline Assessment Reports (untouched):**
-  - `reports/before/prowler/prowler-output-966765630603-20261216054631.csv`
-  - `reports/before/prowler/prowler-output-966765630603-20261216054631.html`
-  - `reports/before/prowler/prowler-output-966765630603-20261216054631.ocsf.json`
+  - `reports/before/prowler/prowler-output-<account-id>-20261216054631.csv`
+  - `reports/before/prowler/prowler-output-<account-id>-20261216054631.html`
+  - `reports/before/prowler/prowler-output-<account-id>-20261216054631.ocsf.json`
   - `reports/prowler/prowler-baseline-assessment.md`
 - **Verification / After-Scan Reports:**
-  - `reports/after/prowler/prowler-output-966765630603-20261216154917.csv`
-  - `reports/after/prowler/prowler-output-966765630603-20261216154917.html`
-  - `reports/after/prowler/prowler-output-966765630603-20261216154917.ocsf.json`
+  - `reports/after/prowler/prowler-output-<account-id>-20261216154917.csv`
+  - `reports/after/prowler/prowler-output-<account-id>-20261216154917.html`
+  - `reports/after/prowler/prowler-output-<account-id>-20261216154917.ocsf.json`
   - `reports/after/prowler/prowler-after-terminal.txt`
 
 ---

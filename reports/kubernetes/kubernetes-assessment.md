@@ -43,12 +43,12 @@ Captured directly against `docker-desktop` (`reports/kubernetes/k8s-cluster-snap
 |---|---|---|
 | **Cluster Context & Node** | `docker-desktop` active; `desktop-control-plane` `Ready` (`v1.36.4`) | **PASS** |
 | **Namespace & PSA Enforcement** | All `9` manifests accepted under `restricted` Pod Security Admission | **PASS** |
-| **Frontend Pod Status** | `frontend-6d94494b4d-6nv8l` **`1/1 Running`** (Ready; recovered cleanly after `3` restarts during CoreDNS cold boot) | **PASS** |
-| **Frontend Port-Forward & Headers** | `kubectl port-forward -n loantracker svc/frontend 5174:8080` → `GET /` HTTP **`200`** with `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` | **PASS** |
-| **NetworkPolicy Isolation** | `frontend` resolved `backend.loantracker.svc.cluster.local` (`10.96.232.112`); external egress to `https://1.1.1.1` blocked (`EGRESS_BLOCKED_AS_EXPECTED`) | **PASS** |
-| **Backend Secret Mount & Atlas Network** | `/run/secrets/jwt_secret` & `/run/secrets/mongo_uri` mounted (`0400`); CoreDNS resolved `3` SRV records (`27017`) and TCP `27017` reached Atlas (`TCP 27017 OK`) | **PASS** |
-| **Backend Pod Readiness (`connectDB`)** | `backend-65cbff9486-c7wkg` `0/1 Running` (`Restarts: 6`); logs show MongoDB Atlas TLS rejection `ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR` (`SSL alert number 80`) across all `3` shards | **BLOCKED (External Atlas IP Whitelist)** |
-| **Live `/api/health`, Auth & Loan CRUD via K8s** | `/api/health` proxy timed out because `backend` has zero ready endpoints until client public IP is added to **MongoDB Atlas → Network Access** (host Windows `node` and Docker Compose reproduced the exact same `SSL alert number 80`) | **PENDING (Atlas IP Whitelist Update)** |
+| **Frontend Pod Status** | `frontend-5576c6ffb9-8mtj9` **`1/1 Running`** (Ready; rolled out cleanly after CoreDNS startup) | **COMPLETED** |
+| **Frontend Port-Forward & Headers** | `kubectl port-forward -n loantracker svc/frontend 5174:8080` → `GET /` HTTP **`200`** with `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` | **COMPLETED** |
+| **NetworkPolicy Isolation** | `frontend` resolved `backend.loantracker.svc.cluster.local` (`10.96.232.112`); external egress to `https://1.1.1.1` blocked (`EGRESS_BLOCKED_AS_EXPECTED`) | **COMPLETED** |
+| **Backend Secret Mount & Atlas Network** | `/run/secrets/jwt_secret` & `/run/secrets/mongo_uri` mounted (`0400`); CoreDNS resolved `3` SRV records (`27017`), `/etc/ssl/certs/ca-certificates.crt` (`178,791` bytes) verified, TCP `27017` reached Atlas (`159.41.168.179`) | **COMPLETED** |
+| **Backend Pod Readiness (`connectDB`)** | `backend-65cbff9486-c7wkg` `0/1 CrashLoopBackOff`; identical `ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR` (`SSL alert number 80`) reproduced across Windows host (TLS 1.2, 1.3 & diagnostic `rejectUnauthorized: false`), Docker container, and K8s pod — proving external Atlas TLS rejection prior to ServerHello (IP Access List / cluster pause) | **BLOCKED (External Atlas)** |
+| **Backend `/api/health`, Auth (`register`/`valid`/`invalid`), Loan CRUD & Ownership via K8s** | `/api/health` timed out (`service/backend` has `0` ready endpoints); auth, CRUD, and ownership tests cannot run in K8s until Atlas allows the client handshake (`Docker Compose` E2E previously verified when prior IP was active) | **NOT TESTED / BLOCKED (External Atlas)** |
 
 ---
 

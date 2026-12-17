@@ -186,7 +186,7 @@ docker run --rm -v "${PWD}/k8s:/k8s:ro" bridgecrew/checkov:latest -d /k8s --fram
 Get-Content reports\prowler\A5\prowler-findings-classification.md -TotalCount 25
 ```
 
-Or open the generated HTML dashboard locally in a browser (`reports\prowler\A5\before\prowler-output-966765630603-20261217123321.html`) and explain all `109` evaluated findings across `680` checks (`55 FAIL`, `49 PASS`, `5 MANUAL`) and the `13` zero-cost vs. `25` paid vs. `8` AWS-managed vs. `9` FP/N/A breakdown.
+Or open the generated HTML dashboard locally in a browser (`reports\prowler\A5\before\prowler-output-<account-id>-20261217123321.html`) and explain all `109` evaluated findings across `680` checks (`55 FAIL`, `49 PASS`, `5 MANUAL`) and the `13` zero-cost vs. `25` paid vs. `8` AWS-managed vs. `9` FP/N/A breakdown.
 
 ---
 
@@ -198,7 +198,7 @@ Inspect [.github/workflows/security.yml](../../.github/workflows/security.yml), 
 python -B -m unittest discover -s tests -v
 ```
 
-Show GitHub Actions **Run #16 (`50113612934`, commit `3d8c145`)**: all `5` jobs (`Semgrep`, `TruffleHog`, `OWASP ZAP`, `Trivy`, `Final Security Gate`) completed with `conclusion: success` and uploaded `4` report artifacts.
+Show GitHub Actions **Run #17 (`50123634818`, commit `0eb1ec1`)**: all `5` jobs (`Semgrep`, `TruffleHog`, `OWASP ZAP`, `Trivy`, `Final Security Gate`) completed with `conclusion: success`.
 
 ---
 

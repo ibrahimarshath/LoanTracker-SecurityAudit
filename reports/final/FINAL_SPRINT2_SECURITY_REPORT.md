@@ -23,7 +23,7 @@
 | **Frontend Runtime** | React + Vite served by unprivileged Nginx (`Final-app/frontend`, container TCP `8080`, host `127.0.0.1:5174`) |
 | **Database** | External MongoDB Atlas cluster (`mongoose` `^9.13.3` / `mongodb` driver `7.9.1`, TLS SRV lookup) |
 | **Kubernetes Scope** | Local Docker Desktop Kubernetes / Minikube hardened manifests under `k8s/` (no AWS EKS) |
-| **AWS Target Region** | `ap-south-1` (Mumbai), AZ `ap-south-1a`, AWS Account `966765••••03` (`o-xkapqof9l6`) |
+| **AWS Target Region** | `ap-south-1` (Mumbai), AZ `ap-south-1a`, AWS Account `966765••••03` (Org `o-x••••f9l6`) |
 
 ---
 
@@ -118,7 +118,7 @@ Executed non-destructively against AWS account `966765••••03` (`ap-south
   - `13` **Remediable without additional AWS costs** (7 IAM password policy rules, `iam_support_role_created`, `iam_avoid_root_usage`, `accessanalyzer_enabled`, org AI opt-out & tag policies, empty `backup_vaults_exist` — frozen pending AWS write approval under `$0` rule).
   - `25` **Requires paid AWS services / hardware** (GuardDuty `2`, Security Hub `2`, AWS Config `2`, Inspector2 `1`, CloudTrail S3 storage `2`, CloudWatch Logs metric filters & alarms `15`, physical root hardware MFA `1`).
   - `8` **AWS-managed configuration** (`/managed/*` org roles & `AWSServiceRoleForSupport` — must not be deleted or stripped).
-  - `9` **False positive or not applicable** (Org delegated admin `439724384841` confirmed as own Identity Center delegated admin `1`; unused Bedrock `4` & SageMaker `3`; intentional single-region `ap-south-1` VPC `1`).
+  - `9` **False positive or not applicable** (Delegated admin `4397••••4841` confirmed as own Identity Center delegated admin `1`; unused Bedrock `4` & SageMaker `3`; intentional single-region `ap-south-1` VPC `1`).
   - `5` **Requires further investigation** (`MANUAL` account contact/security questions `3` + KMS enclave PCR config `2`).
   - `49` **Remediated / Verified compliant** (`PASS` in baseline).
 - **Important Honesty Statement:** Zero live AWS mutations were performed after the baseline scan so the `$0` AWS spend constraint and read-only audit boundary were strictly respected.
@@ -147,7 +147,7 @@ Implemented under `k8s/` for local Docker Desktop Kubernetes or Minikube (`$0` c
   - Liveness and readiness HTTP probes (`/api/health:5001`, `/:8080`), `ResourceQuota`, `LimitRange`, internal `ClusterIP` Services (`backend:5001`, `frontend:8080`), and `default-deny-all` + scoped `NetworkPolicy` isolation (blocking RFC1918/metadata `169.254.0.0/16` while allowing external MongoDB Atlas `27017`/`443` and DNS `53`).
 - **Live Local Deployment (`docker-desktop` v1.36.4, `$0` cost) & Validation Results:**
   - **Cluster & Policy Controls Verified Live (`reports/kubernetes/kubernetes-assessment.md`):** Deployed all `9` manifest files in order into `loantracker` (`restricted` PSA), with `k8s/secrets.yaml` generated locally from gitignored `.env`/`secrets/` and ignored by `.gitignore` *(note: Kubernetes `Secret` objects are base64-encoded, not encrypted at rest in default local etcd)*.
-  - **`frontend` Pod & `NetworkPolicy` Verified Live:** `frontend` pod is **`1/1 Running`** (Ready); `kubectl port-forward -n loantracker svc/frontend 5174:8080` serves `GET /` HTTP **`200`** with `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`. Inside the pod, `backend.loantracker.svc.cluster.local` resolved to `10.96.232.112` while external egress (`1.1.1.1`) was blocked by `NetworkPolicy`.
+  - **`frontend` Pod & `NetworkPolicy` Verified Live:** `frontend` pod is **`1/1 Running`** (Ready after transient CoreDNS boot-race self-recovery, `Restarts: 3`); `kubectl port-forward -n loantracker svc/frontend 5174:8080` serves `GET /` HTTP **`200`** with `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`. Inside the pod, `backend.loantracker.svc.cluster.local` resolved to `10.96.232.112` while external egress (`1.1.1.1`) was blocked by `NetworkPolicy`.
   - **`backend` Pod & Atlas Blocker:** Secret mounts (`/run/secrets/*`, `0400`), CoreDNS SRV resolution (`3` shard records), and raw TCP `27017` reachability to Atlas succeeded, while Atlas TLS rejected client handshakes (`ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR` / `SSL alert number 80`, identically reproduced on host `node` and Docker Compose). Therefore, `backend` (`0/1 Running`, `Restarts: 6`) and live K8s `/api/health`/auth/CRUD tests await updating **MongoDB Atlas Network Access** with the current client public IP.
   - **Static Security Scans (`reports/kubernetes/`):** All `10` YAML files valid (`yaml.safe_load_all`), `trivy fs --scanners secret` (`0` secrets), `trivy config` (`0 CRITICAL`, `0 HIGH`, `1 MEDIUM` false positive `KSV-01010` on ConfigMap key `PORT`, `1 LOW` `KSV-0039`), and `checkov -d /k8s --framework kubernetes` (`178 PASS / 4 FAIL` — `CKV_K8S_15` `IfNotPresent` & `CKV_K8S_43` local `:v1` tags justified for offline Docker Desktop builds).
 
@@ -170,7 +170,8 @@ flowchart TD
     G -->|All PASS| P["Pipeline PASS + Artifact Upload"]
 ```
 
-- **Important Gate Design:** `scripts/check_results.py` validates non-empty scanned file counts (`min_scanned_files`), valid JSON outputs across all four scanners, zero Semgrep/TruffleHog findings, zero ZAP High/Medium/Low alerts against `require_non_empty_sites: true`, and zero Trivy Critical/High/Secret hits. Unit tests in `tests/test_check_results.py` verify pass and regression fail paths cleanly.
+- **Important Gate Design & Verified Remote Execution:** `scripts/check_results.py` validates non-empty scanned file counts (`min_scanned_files`), valid JSON outputs across all four scanners, zero Semgrep/TruffleHog findings, zero ZAP High/Medium/Low alerts against `require_non_empty_sites: true`, and zero Trivy Critical/High/Secret hits. Unit tests in `tests/test_check_results.py` (`11` tests) pass cleanly.
+- **Latest Live GitHub Actions Execution (`Run #16`, ID `50113612934`, commit `3d8c145` on `main`):** All **`5/5` jobs completed with `conclusion: success`** (`Semgrep SAST`, `TruffleHog Secret Detection`, `OWASP ZAP DAST`, `Trivy Container & Config Scan`, and `Final Security Gate`), uploading `final-semgrep-reports`, `final-trufflehog-reports`, `final-zap-reports`, and `final-trivy-reports` with zero secret exposure in logs.
 
 ---
 
@@ -180,6 +181,7 @@ flowchart TD
 2. **Backend DevDependencies (`2 Medium`):** `minimatch@10.2.6` (`nodemon` devDependency) appears in lockfile scanning only; excluded from container image via `npm ci --omit=dev`.
 3. **Kubernetes Backend Readiness & Atlas IP Access List:** `frontend` pod (`1/1 Running`) and `NetworkPolicy` isolation passed live on `docker-desktop`, while live `backend` readiness (`0/1 Running`) and K8s E2E CRUD await adding the current public IP to **MongoDB Atlas → Network Access** (`SSL alert number 80`). Local K8s `Secret` objects remain base64-encoded unless etcd encryption at rest is configured.
 4. **Live AWS Remediation Pending:** Because the local profile `prowler-audit` is strictly read-only (`SecurityAudit` + `ViewOnlyAccess`), zero live AWS IAM/Org/AccessAnalyzer writes were executed.
+5. **Public Repository Metadata Consideration:** No live AWS keys, private keys, or live Atlas connection strings exist in tracked files (`Final-app/`, `.gitignore`-protected `.env`, `secrets/*.txt`, and `k8s/secrets.yaml`). Note that committed raw Prowler reports under `reports/*/prowler/` reference metadata identifiers (`966765••••03`, delegated admin ID, Org ID, SAML provider name) in a currently public repository; consider repository visibility review or redacting raw Prowler CSV/JSON/HTML exports prior to external distribution without modifying Git history unapproved.
 
 ---
 
@@ -194,7 +196,7 @@ flowchart TD
 | **A5 Prowler** | `reports/prowler/A5/before/`, `reports/prowler/A5/remediation-plan.md`, `reports/prowler/A5/prowler-findings-classification.md` |
 | **A6 Kubernetes** | `k8s/` (`namespace.yaml`, `configmap.yaml`, `secrets.example.yaml`, `*-deployment.yaml`, `*-service.yaml`, `network-policy.yaml`, `resource-limits.yaml`, `README.md`), `reports/kubernetes/` (`kubernetes-assessment.md`, `k8s-cluster-snapshot.txt`, `trivy-k8s-config.txt`, `trivy-k8s-secrets.txt`, `checkov-k8s.txt`, `yaml-validation.txt`) |
 | **A7 CI/CD Pipeline** | `.github/workflows/security.yml`, `ci/expected.json`, `scripts/check_results.py`, `tests/test_check_results.py` |
-| **A8 Final Deliverables** | `reports/final/FINAL_SPRINT2_SECURITY_REPORT.md`, `reports/final/FINAL_COMPLETION_CHECKLIST.md` |
+| **A8 Final Deliverables** | `reports/final/FINAL_SPRINT2_SECURITY_REPORT.md`, `reports/final/FINAL_COMPLETION_CHECKLIST.md`, `reports/final/SPRINT2_DEMO_GUIDE.md` |
 
 ---
 
@@ -266,7 +268,7 @@ python -B -m unittest discover -s tests -v
 - **Terraform:** `fmt`, `validate`, `plan` (`45` to add, `0` to change, `0` to destroy) with `$0` AWS spend.
 - **Checkov:** `terraform/` (`134 PASS / 5 FAIL`); `k8s/` (`178 PASS / 4 FAIL`).
 - **Prowler A5:** `680` checks / `109` evaluated findings fully classified (`55 FAIL`, `49 PASS`, `5 MANUAL`).
-- **CI Unit Tests (`tests/test_check_results.py`):** All tests passing.
+- **GitHub Actions CI (`Run #16`, `50113612934`):** All `5` jobs `success` (`4` report artifacts uploaded; `11` unit tests pass).
 
 ---
 

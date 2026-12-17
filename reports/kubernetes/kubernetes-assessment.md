@@ -43,7 +43,7 @@ Captured directly against `docker-desktop` (`reports/kubernetes/k8s-cluster-snap
 |---|---|---|
 | **Cluster Context & Node** | `docker-desktop` active; `desktop-control-plane` `Ready` (`v1.36.4`) | **PASS** |
 | **Namespace & PSA Enforcement** | All `9` manifests accepted under `restricted` Pod Security Admission | **PASS** |
-| **Frontend Pod Status** | `frontend-6d94494b4d-6nv8l` **`1/1 Running`** (Ready, `0` restarts) | **PASS** |
+| **Frontend Pod Status** | `frontend-6d94494b4d-6nv8l` **`1/1 Running`** (Ready; recovered cleanly after `3` restarts during CoreDNS cold boot) | **PASS** |
 | **Frontend Port-Forward & Headers** | `kubectl port-forward -n loantracker svc/frontend 5174:8080` → `GET /` HTTP **`200`** with `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` | **PASS** |
 | **NetworkPolicy Isolation** | `frontend` resolved `backend.loantracker.svc.cluster.local` (`10.96.232.112`); external egress to `https://1.1.1.1` blocked (`EGRESS_BLOCKED_AS_EXPECTED`) | **PASS** |
 | **Backend Secret Mount & Atlas Network** | `/run/secrets/jwt_secret` & `/run/secrets/mongo_uri` mounted (`0400`); CoreDNS resolved `3` SRV records (`27017`) and TCP `27017` reached Atlas (`TCP 27017 OK`) | **PASS** |

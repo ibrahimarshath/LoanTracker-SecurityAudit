@@ -7,3 +7,4 @@ k8s/secrets.yaml
 prowler-aws/
 dist/
 build/
+.lesshst

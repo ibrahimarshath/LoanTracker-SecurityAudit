@@ -8,7 +8,7 @@ Central index of all Sprint 1 and Sprint 2 security assessment outputs for **Loa
 
 | Deliverable / Artefact | Tool / Scope | Report File |
 |---|---|---|
-| **Consolidated Executive Report (Sprint 1 + A1–A8 Final)** | End-to-End Architecture, A1–A7 Results, Kubernetes Hardening, Viva Guide & Checklist | [final/FINAL_SPRINT2_SECURITY_REPORT.md](./final/FINAL_SPRINT2_SECURITY_REPORT.md), [final/FINAL_COMPLETION_CHECKLIST.md](./final/FINAL_COMPLETION_CHECKLIST.md) |
+| **Consolidated Executive Report (Sprint 1 + A1–A8 Final)** | End-to-End Architecture, A1–A7 Results, Kubernetes Hardening, Viva Demo Guide & Checklist | [final/FINAL_SPRINT2_SECURITY_REPORT.md](./final/FINAL_SPRINT2_SECURITY_REPORT.md), [final/FINAL_COMPLETION_CHECKLIST.md](./final/FINAL_COMPLETION_CHECKLIST.md), [final/SPRINT2_DEMO_GUIDE.md](./final/SPRINT2_DEMO_GUIDE.md) |
 | **Prior Summary Report (Sprint 1 + A1–A7)** | Earlier Docker/Terraform Snapshot (`A1`–`A7` labels) | [Assessment_Report.md](./Assessment_Report.md) |
 | **A2 – Container Vulnerability Assessment** | Trivy `0.77.0` (Images, FS dependencies, Secrets, Dockerfiles) | [trivy/vulnerability-assessment.md](./trivy/vulnerability-assessment.md) |
 | **A3 – Terraform Validation Metadata** | Terraform `v1.17.3` (`hashicorp/aws v6.75.0`) offline validation | [terraform/validation.json](./terraform/validation.json), [terraform/version.txt](./terraform/version.txt) |

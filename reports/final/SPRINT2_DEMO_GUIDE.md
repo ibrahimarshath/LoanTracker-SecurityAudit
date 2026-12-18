@@ -191,7 +191,7 @@ Inspect [.github/workflows/security.yml](../../.github/workflows/security.yml), 
 python -B -m unittest discover -s tests -v
 ```
 
-Show GitHub Actions **Run #17 (`50123634818`, commit `0eb1ec1`)** (`5/5` jobs `success`) plus the newly adapted IaC (`Checkov`, offline `Terraform`, CycloneDX `SBOM`s) and read-only `ap-south-1` OIDC Prowler workflow ([SPRINT2_WORKFLOW_AUDIT.md](./SPRINT2_WORKFLOW_AUDIT.md)).
+Show GitHub Actions **Run #19 (`50239495092`, commit `c7396cf`)**: all **`7/7`** jobs (`Semgrep`, `TruffleHog`, `OWASP ZAP`, `Trivy + SBOM`, `Terraform Validate`, `Checkov IaC`, `Final Security Gate`) completed with `conclusion: success`, and walk through [.github/workflows/cloud-security.yml](../../.github/workflows/cloud-security.yml) + [github-oidc-setup.md](../prowler/A5/github-oidc-setup.md) (`ap-south-1` OIDC Prowler `5.56.0`, manual trigger & artifact download).
 
 ---
 

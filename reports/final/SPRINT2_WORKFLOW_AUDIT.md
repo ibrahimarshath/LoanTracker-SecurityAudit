@@ -42,14 +42,15 @@ LoanTracker already implemented and verified (`Run #17`, commit `0eb1ec1`, `5/5`
 | **Terraform Offline Checks** | `terraform/` (`fmt`, `validate`, read-only `plan`) | `fmt` exit `0`, `validate` valid (`0` errors), `plan: 45 to add, 0 to change, 0 to destroy` | **PASS** |
 | **Read-Only Prowler Docker** | `prowler-audit` SSO (`ap-south-1`, `--services accessanalyzer`) | Executed `5.56.0` cleanly via temp SSO env vars (`exit 3`, `1` Low `accessanalyzer_enabled` `FAIL`, `$0` changes) | **PASS** |
 | **Kubernetes Stack & E2E** | `docker-desktop` (`v1.36.4`, `loantracker` namespace) | `backend` `1/1 Running`, `frontend` `1/1 Running`, all `12` HTTP SPA/Health/Auth/CRUD/IDOR checks passed | **PASS** |
-| **GitHub Actions Remote (`security.yml` v2)** | New `.github/workflows/security.yml` additions (`final-terraform`, `final-checkov`, SBOMs) | Local simulation passed cleanly; remote GitHub execution awaits manual commit/push approval (`Run #17` passed prior workflow on `0eb1ec1`) | **NOT RUN (Unpushed Local Edits)** |
-| **GitHub Actions Remote (`cloud-security.yml`)** | `.github/workflows/cloud-security.yml` (`workflow_dispatch`, OIDC) | Fails closed as **BLOCKED** unless `vars.AWS_ROLE_ARN` OIDC role is configured in GitHub repository settings | **BLOCKED (OIDC Variable Unset)** |
+| **GitHub Actions Remote (`security.yml` v2)** | Updated `.github/workflows/security.yml` (`final-terraform`, `final-checkov`, CycloneDX SBOMs, `final-security-gate`) | **Run #19 (`50239495092`, commit `c7396cf`): `7/7` jobs `success`** | **PASS** |
+| **GitHub Actions Remote (`cloud-security.yml`)** | `.github/workflows/cloud-security.yml` (`workflow_dispatch`, OIDC, `ap-south-1`, `secrets.AWS_ROLE_ARN \|\| vars.AWS_ROLE_ARN`, CSV/HTML/OCSF verify) | Registered on GitHub (`id=458875040`, state `active`); verified AWS IAM has `0` OIDC providers & `0` GitHub IAM roles via `prowler-audit`, so live remote run is **BLOCKED** pending manual OIDC setup | **BLOCKED (AWS OIDC Provider & Role Missing)** |
 
 ---
 
 ## 4. GitHub Actions Configuration Prerequisites (`cloud-security.yml`)
 
-To execute `.github/workflows/cloud-security.yml` remotely inside GitHub Actions without static AWS keys:
-1. Create an AWS IAM OIDC Identity Provider for `token.actions.githubusercontent.com` and a read-only IAM Role scoped to your repo `ibrahimarshath/LoanTracker-SecurityAudit` with `SecurityAudit` + `ViewOnlyAccess`.
-2. Add `AWS_ROLE_ARN` under GitHub Repository / `cloud-security` Environment **Variables**.
-3. Trigger **Actions → AWS Cloud Security Assessment (LoanTracker A5) → Run workflow** (`ap-south-1`).
+See the complete step-by-step setup guide and least-privilege trust policy in [github-oidc-setup.md](../prowler/A5/github-oidc-setup.md):
+1. Create AWS IAM OIDC Identity Provider for `https://token.actions.githubusercontent.com` (`Audience: sts.amazonaws.com`).
+2. Create a read-only IAM Role (`SecurityAudit` + `ViewOnlyAccess`) restricted to `repo:ibrahimarshath/LoanTracker-SecurityAudit:ref:refs/heads/main` and `environment:cloud-security`.
+3. Add `AWS_ROLE_ARN` under GitHub Repository / `cloud-security` Environment **Secrets or Variables**.
+4. Trigger **Actions → AWS Cloud Security Assessment (LoanTracker A5) → Run workflow** (`ap-south-1`, `loantracker-core` or `full-region`) and download the `prowler-cloud-report` artifact.

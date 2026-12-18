@@ -10,6 +10,14 @@ on:
         type: choice
         options:
           - ap-south-1
+      scan_scope:
+        description: Service scope for Prowler assessment
+        required: true
+        default: loantracker-core
+        type: choice
+        options:
+          - loantracker-core
+          - full-region
 
 permissions:
   contents: read
@@ -19,7 +27,7 @@ jobs:
   prowler:
     name: Prowler Read-Only AWS Posture Scan
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     environment: cloud-security
     steps:
       - name: Checkout repository
@@ -27,18 +35,20 @@ jobs:
 
       - name: Verify OIDC role configuration (fail closed if unconfigured)
         env:
-          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          ROLE_ARN: ${{ secrets.AWS_ROLE_ARN || vars.AWS_ROLE_ARN }}
         run: |
-          if [ -z "$AWS_ROLE_ARN" ]; then
-            echo "::error::AWS_ROLE_ARN is not configured in the 'cloud-security' environment or repository variables. Read-only OIDC Prowler scan is BLOCKED (no results fabricated)."
+          if [ -z "$ROLE_ARN" ]; then
+            echo "::error::AWS_ROLE_ARN is not configured in GitHub Secrets or Variables (repository or 'cloud-security' environment). Read-only OIDC Prowler scan is BLOCKED — see reports/prowler/A5/github-oidc-setup.md."
             exit 1
           fi
+          echo "OIDC_CONFIGURED=true" >> "$GITHUB_ENV"
 
       - name: Configure read-only AWS credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ inputs.aws_region }}
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN || vars.AWS_ROLE_ARN }}
+          role-session-name: LoanTracker-Prowler-Audit
+          aws-region: ${{ inputs.aws_region || 'ap-south-1' }}
 
       - name: Confirm read-only AWS caller identity
         run: |
@@ -50,17 +60,25 @@ jobs:
           chmod 777 reports-ci/prowler
 
       - name: Run read-only Prowler assessment (ap-south-1)
+        env:
+          SCAN_REGION: ${{ inputs.aws_region || 'ap-south-1' }}
+          SCAN_SCOPE: ${{ inputs.scan_scope || 'loantracker-core' }}
         run: |
+          SCOPE_ARGS=""
+          if [ "$SCAN_SCOPE" = "loantracker-core" ]; then
+            SCOPE_ARGS="--services iam ec2 vpc s3 cloudtrail cloudwatch"
+          fi
+
           set +e
           docker run --rm \
             -e AWS_ACCESS_KEY_ID \
             -e AWS_SECRET_ACCESS_KEY \
             -e AWS_SESSION_TOKEN \
-            -e AWS_DEFAULT_REGION="${{ inputs.aws_region }}" \
+            -e AWS_DEFAULT_REGION="$SCAN_REGION" \
             -v "$GITHUB_WORKSPACE/reports-ci/prowler:/output:rw" \
             prowlercloud/prowler@sha256:2c9025d265a2053d1b038d45a861b5565d363114108e8f68c1447c8c770fdb8a aws \
-            --region "${{ inputs.aws_region }}" \
-            --services iam ec2 vpc s3 cloudtrail cloudwatch \
+            --region "$SCAN_REGION" \
+            $SCOPE_ARGS \
             --output-directory /output \
             --output-modes csv html json-ocsf
           rc=$?
@@ -72,31 +90,47 @@ jobs:
             exit "$rc"
           fi
 
-      - name: Summarize Prowler findings without modifying AWS
-        if: always()
+      - name: Verify generated reports and write sanitized summary
+        if: env.OIDC_CONFIGURED == 'true'
+        env:
+          SCAN_REGION: ${{ inputs.aws_region || 'ap-south-1' }}
+          SCAN_SCOPE: ${{ inputs.scan_scope || 'loantracker-core' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import csv, glob
+          import csv, glob, os
           from collections import Counter
 
           csvs = sorted(glob.glob("reports-ci/prowler/*.csv"))
-          if not csvs:
-              print("## LoanTracker A5 Prowler Scan: BLOCKED / NO REPORT GENERATED")
-              raise SystemExit(0)
+          htmls = sorted(glob.glob("reports-ci/prowler/*.html"))
+          jsons = sorted(glob.glob("reports-ci/prowler/*.ocsf.json"))
+          if not csvs or not htmls or not jsons:
+              print("## LoanTracker A5 Prowler Scan: FAILED (Incomplete Report Outputs)")
+              raise SystemExit(1)
 
           with open(csvs[0], encoding="utf-8-sig") as fh:
               rows = list(csv.DictReader(fh, delimiter=";"))
           statuses = Counter(r.get("STATUS", "") for r in rows)
           sevs = Counter(r.get("SEVERITY", "") for r in rows if r.get("STATUS") == "FAIL")
-          print("## LoanTracker A5 Read-Only Prowler Summary (`ap-south-1`)\n")
+          by_svc = Counter(r.get("SERVICE_NAME", "") for r in rows if r.get("STATUS") == "FAIL")
+
+          region = os.environ.get("SCAN_REGION", "ap-south-1")
+          scope = os.environ.get("SCAN_SCOPE", "loantracker-core")
+          print(f"## LoanTracker A5 Read-Only Prowler Summary (`{region}`)\n")
+          print(f"- **Scope:** `{scope}`")
+          print(f"- **Reports Generated:** `{len(csvs)}` CSV, `{len(htmls)}` HTML, `{len(jsons)}` OCSF JSON")
           print(f"- **Evaluated Checks:** `{len(rows)}` (`PASS`: {statuses.get('PASS',0)}, `FAIL`: {statuses.get('FAIL',0)}, `MANUAL`: {statuses.get('MANUAL',0)})")
-          print(f"- **Failed Severities:** `critical:{sevs.get('critical',0)} high:{sevs.get('high',0)} medium:{sevs.get('medium',0)} low:{sevs.get('low',0)}`")
+          print(f"- **Failed Severities:** `critical:{sevs.get('critical',0)} high:{sevs.get('high',0)} medium:{sevs.get('medium',0)} low:{sevs.get('low',0)}`\n")
+          if by_svc:
+              print("| Service | Failed Checks |")
+              print("|---|---:|")
+              for svc, cnt in sorted(by_svc.items()):
+                  print(f"| `{svc}` | {cnt} |")
           PY
 
       - name: Upload Prowler cloud assessment artifacts
-        if: always()
+        if: ${{ !cancelled() && env.OIDC_CONFIGURED == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: prowler-cloud-report
           path: reports-ci/prowler/
-          if-no-files-found: warn
+          if-no-files-found: error

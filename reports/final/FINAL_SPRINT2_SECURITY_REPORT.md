@@ -171,8 +171,8 @@ flowchart TD
 
 - **Important Gate Design & Adapted Workflows (`.github/workflows/security.yml` & `cloud-security.yml`):**
   - `.github/workflows/security.yml` preserves all `5` verified LoanTracker jobs (`final-semgrep`, `final-trufflehog`, `final-zap`, `final-trivy`, `final-security-gate`) and adapts non-EMS Sprint 2 enhancements ([SPRINT2_WORKFLOW_AUDIT.md](./SPRINT2_WORKFLOW_AUDIT.md)): Docker Compose syntax validation (`docker compose config --quiet`), CycloneDX SBOM artifacts (`131` backend / `72` frontend components), `final-terraform` offline validation (`1.17.3`), `final-checkov` (`bridgecrew/checkov:3.4.15` over `terraform/` and `k8s/`), and consolidated `final-security-evidence` upload—without container registry pushing.
-  - `.github/workflows/cloud-security.yml` adapts `workflow_dispatch` OIDC read-only Prowler (`ap-south-1`, pinned `prowlercloud/prowler@sha256:2c9025d2...` `5.56.0`), failing closed as **BLOCKED** unless `vars.AWS_ROLE_ARN` is configured in GitHub.
-  - `scripts/check_results.py` & `tests/test_check_results.py` (`13` tests passing in `0.551s`) validate Semgrep, TruffleHog, OWASP ZAP, Trivy, and Checkov (`Terraform` `5` cost exceptions + `K8s` `2` local-image rules) with zero bypasses. Note: remote `Run #17` (`0eb1ec1`, `5/5` jobs `success`) verified the prior pipeline, while the newly added `final-terraform` / `final-checkov` / `cloud-security.yml` changes are validated locally and await manual push approval.
+  - `.github/workflows/cloud-security.yml` implements manual `workflow_dispatch` OIDC read-only Prowler (`ap-south-1`, selectable `loantracker-core` vs `full-region` scope, pinned `prowlercloud/prowler@sha256:2c9025d2...` `5.56.0`, CSV/HTML/OCSF artifact upload & sanitized summary), supporting either `secrets.AWS_ROLE_ARN` or `vars.AWS_ROLE_ARN` and failing closed as **BLOCKED** until AWS OIDC federation is configured ([github-oidc-setup.md](../prowler/A5/github-oidc-setup.md)).
+  - `scripts/check_results.py` & `tests/test_check_results.py` (`13` tests passing in `0.668s`) validate Semgrep, TruffleHog, OWASP ZAP, Trivy, and Checkov (`Terraform` `5` cost exceptions + `K8s` `2` local-image rules) with zero bypasses. Remote GitHub Actions **Run #19 (`50239495092`, commit `c7396cf`)** passed **`7/7` jobs `success`** across all code, container, Terraform, Checkov, and gate stages, and GitHub recognizes `.github/workflows/cloud-security.yml` as active (`id=458875040`).
 
 ---
 
@@ -270,7 +270,7 @@ python -B -m unittest discover -s tests -v
 - **Checkov:** `terraform/` (`134 PASS / 5 FAIL`); `k8s/` (`178 PASS / 4 FAIL`).
 - **Prowler A5:** `680` checks / `109` evaluated findings fully classified (`55 FAIL`, `49 PASS`, `5 MANUAL`).
 - **Kubernetes (`loantracker`):** Both `backend` & `frontend` **`1/1 Running`**; all `12` live E2E SPA/Health/Auth/CRUD/IDOR checks `PASS`.
-- **GitHub Actions & Local CI Gate:** Remote `Run #17` (`0eb1ec1`) `5/5` jobs `success`; updated `security.yml` (`Checkov` + `Terraform` + `SBOMs` + `Compose`) & `cloud-security.yml` (`ap-south-1` OIDC) verified via `13` passing unit tests and end-to-end local gate simulation (`PASS`).
+- **GitHub Actions & Local CI Gate:** Remote `Run #19` (`50239495092`, `c7396cf`) **`7/7` jobs `success`**; `.github/workflows/cloud-security.yml` active (`id=458875040`, OIDC setup documented in `github-oidc-setup.md`), `13/13` unit tests pass.
 
 ---
 

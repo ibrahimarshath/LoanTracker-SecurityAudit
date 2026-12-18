@@ -50,9 +50,10 @@ jobs:
           role-session-name: LoanTracker-Prowler-Audit
           aws-region: ${{ inputs.aws_region || 'ap-south-1' }}
 
-      - name: Confirm read-only AWS caller identity
+      - name: Confirm read-only AWS caller identity (without exposing identifiers)
         run: |
-          aws sts get-caller-identity --query '{Account: "redacted", Arn: Arn}' --output table
+          aws sts get-caller-identity --query 'length(Account) > `0`' --output text | grep -qx "True"
+          echo "AWS STS caller identity verified (account ID and ARN redacted from CI logs)."
 
       - name: Prepare Prowler report directory
         run: |
@@ -80,8 +81,9 @@ jobs:
             --region "$SCAN_REGION" \
             $SCOPE_ARGS \
             --output-directory /output \
-            --output-modes csv html json-ocsf
-          rc=$?
+            --output-modes csv html json-ocsf \
+            | sed -E 's/[0-9]{12}/<redacted-account>/g; s/arn:aws:[^[:space:]]+/<redacted-arn>/g; s/o-[a-z0-9]+/<redacted-org>/g'
+          rc=${PIPESTATUS[0]}
           set -e
 
           # Prowler exits 0 (no failed checks) or 3 (failed checks recorded); other codes indicate execution errors.

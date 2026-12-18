@@ -391,7 +391,61 @@ def _evaluate_checkov(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> t
     return (len(errors) == 0), errors
 
 
-def evaluate_all(expected_path: Path, reports_dir: Path) -> tuple[bool, str, list[str]]:
+def evaluate_prowler_gate(
+    prowler_dir: Path | None, prowler_job_result: str | None
+) -> tuple[bool, tuple[str, str, str, str] | None, list[str]]:
+    """Validate Prowler job execution & report presence without silently allowing blocked/skipped runs."""
+    if prowler_dir is None and prowler_job_result is None:
+        return True, None, []
+
+    errors: list[str] = []
+    status_file = prowler_dir / "prowler-status.json" if prowler_dir else None
+
+    if status_file is not None and status_file.is_file():
+        status_data = load_json_file(status_file, "Prowler status")
+        state = str(status_data.get("status", "")).upper()
+        if state == "BLOCKED":
+            reason = str(status_data.get("reason", "AWS OIDC authentication not configured"))
+            errors.append(f"Prowler AWS Cloud Security Scan: BLOCKED ({reason})")
+            return False, ("Prowler AWS Cloud Security", "OIDC read-only scan complete", "BLOCKED (OIDC unconfigured)", "BLOCKED"), errors
+        if state != "COMPLETED":
+            reason = str(status_data.get("reason", "Execution failed"))
+            errors.append(f"Prowler AWS Cloud Security Scan: {state or 'FAILED'} ({reason})")
+            return False, ("Prowler AWS Cloud Security", "OIDC read-only scan complete", f"{state or 'FAILED'}", "FAIL"), errors
+
+        csvs = sorted(prowler_dir.glob("*.csv"))
+        htmls = sorted(prowler_dir.glob("*.html"))
+        ocsf = sorted(prowler_dir.glob("*.ocsf.json"))
+        if not csvs or not htmls or not ocsf:
+            errors.append("Prowler AWS Cloud Security Scan: missing CSV, HTML, or OCSF JSON output file")
+            return False, ("Prowler AWS Cloud Security", "CSV + HTML + OCSF reports", "Incomplete artifacts", "FAIL"), errors
+
+        if prowler_job_result and prowler_job_result != "success":
+            errors.append(f"Prowler AWS Cloud Security Scan: upstream job result was '{prowler_job_result}'")
+            return False, ("Prowler AWS Cloud Security", "Job status = success", f"Job: {prowler_job_result}", "FAIL"), errors
+
+        actual = (
+            f"Evaluated:{status_data.get('evaluated', 0)} "
+            f"(Pass:{status_data.get('pass', 0)} Fail:{status_data.get('fail', 0)} Manual:{status_data.get('manual', 0)})"
+        )
+        return True, ("Prowler AWS Cloud Security", "OIDC read-only scan + reports", actual, "PASS"), []
+
+    if prowler_job_result and prowler_job_result != "success":
+        errors.append(
+            f"Prowler AWS Cloud Security Scan: did not succeed (job result={prowler_job_result}; reports missing)"
+        )
+        return False, ("Prowler AWS Cloud Security", "OIDC read-only scan complete", f"{prowler_job_result.upper()} (no reports)", "FAIL"), errors
+
+    errors.append(f"Missing Prowler status report: {status_file}")
+    return False, ("Prowler AWS Cloud Security", "OIDC read-only scan complete", "Missing status", "FAIL"), errors
+
+
+def evaluate_all(
+    expected_path: Path,
+    reports_dir: Path,
+    prowler_dir: Path | None = None,
+    prowler_job_result: str | None = None,
+) -> tuple[bool, str, list[str]]:
     """Validate all Final-app reports and return (passed, markdown_summary, errors)."""
     expected = load_json_file(expected_path, "expected config")
     if not isinstance(expected, dict):
@@ -522,6 +576,12 @@ def evaluate_all(expected_path: Path, reports_dir: Path) -> tuple[bool, str, lis
             ))
             all_errors.extend(errs)
 
+    # 9. Prowler AWS Cloud Security Scan (evaluated when CI supplies prowler-dir / job result)
+    _p_ok, p_row, p_errs = evaluate_prowler_gate(prowler_dir, prowler_job_result)
+    if p_row is not None:
+        rows.append(p_row)
+    all_errors.extend(p_errs)
+
     passed = len(all_errors) == 0
     lines = [
         "## LoanTracker Final-app Security Gate Summary",
@@ -548,11 +608,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate Final-app security scan reports.")
     parser.add_argument("--expected", type=Path, default=Path("ci/expected.json"))
     parser.add_argument("--reports-dir", type=Path, default=Path("reports-ci/final"))
+    parser.add_argument("--prowler-dir", type=Path, default=None)
+    parser.add_argument("--prowler-job-result", type=str, default=None)
     parser.add_argument("--summary-file", type=Path, default=None)
     args = parser.parse_args(argv)
 
     try:
-        passed, summary, _errors = evaluate_all(args.expected, args.reports_dir)
+        passed, summary, _errors = evaluate_all(
+            args.expected,
+            args.reports_dir,
+            prowler_dir=args.prowler_dir,
+            prowler_job_result=args.prowler_job_result,
+        )
     except ReportError as exc:
         err_msg = (
             "## LoanTracker Final-app Security Gate Summary\n\n"

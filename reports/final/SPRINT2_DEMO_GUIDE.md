@@ -191,7 +191,7 @@ Inspect [.github/workflows/security.yml](../../.github/workflows/security.yml), 
 python -B -m unittest discover -s tests -v
 ```
 
-Show GitHub Actions **Run #19 (`50239495092`, commit `c7396cf`)**: all **`7/7`** jobs (`Semgrep`, `TruffleHog`, `OWASP ZAP`, `Trivy + SBOM`, `Terraform Validate`, `Checkov IaC`, `Final Security Gate`) completed with `conclusion: success`, and walk through [.github/workflows/cloud-security.yml](../../.github/workflows/cloud-security.yml) + [github-oidc-setup.md](../prowler/A5/github-oidc-setup.md) (`ap-south-1` OIDC Prowler `5.56.0`, manual trigger & artifact download).
+Show GitHub Actions **Run #20 (`50241172548`, commit `76e0f63`)** (`7/7` jobs `success`) plus the updated unified `8`-job [.github/workflows/security.yml](../../.github/workflows/security.yml) integrating `prowler-cloud-security` (`ap-south-1` OIDC, CSV/HTML/OCSF artifact upload & fail-closed gate) alongside the manual-only [.github/workflows/cloud-security.yml](../../.github/workflows/cloud-security.yml) option ([github-oidc-setup.md](../prowler/A5/github-oidc-setup.md)).
 
 ---
 

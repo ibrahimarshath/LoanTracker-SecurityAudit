@@ -8,6 +8,15 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      prowler_scope:
+        description: Prowler AWS service scope
+        required: true
+        default: loantracker-core
+        type: choice
+        options:
+          - loantracker-core
+          - full-region
 
 permissions:
   contents: read
@@ -451,6 +460,122 @@ jobs:
           path: reports-ci/final/checkov-*.json
           if-no-files-found: error
 
+  prowler-cloud-security:
+    name: Prowler AWS Cloud Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Prowler output directory and verify OIDC role configuration
+        id: oidc_check
+        env:
+          ROLE_ARN: ${{ secrets.AWS_ROLE_ARN || vars.AWS_ROLE_ARN }}
+        run: |
+          mkdir -p reports-ci/prowler
+          chmod 777 reports-ci/prowler
+          if [ -z "$ROLE_ARN" ]; then
+            echo '{"status":"BLOCKED","reason":"AWS_ROLE_ARN is not configured in GitHub repository Variables or Secrets for OIDC read-only authentication."}' > reports-ci/prowler/prowler-status.json
+            echo "oidc_configured=false" >> "$GITHUB_OUTPUT"
+            echo "::error::AWS_ROLE_ARN is not configured. Prowler AWS scan is BLOCKED — see reports/prowler/A5/github-oidc-setup.md."
+            exit 1
+          fi
+          echo "oidc_configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Configure read-only AWS credentials via OIDC
+        if: steps.oidc_check.outputs.oidc_configured == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN || vars.AWS_ROLE_ARN }}
+          role-session-name: LoanTracker-Prowler-CI
+          aws-region: ap-south-1
+
+      - name: Verify read-only AWS caller identity (without exposing identifiers)
+        if: steps.oidc_check.outputs.oidc_configured == 'true'
+        run: |
+          aws sts get-caller-identity --query 'length(Account) > `0`' --output text | grep -qx "True"
+          echo "AWS STS caller identity verified (account ID and ARN redacted from CI logs)."
+
+      - name: Run read-only Prowler assessment (ap-south-1)
+        if: steps.oidc_check.outputs.oidc_configured == 'true'
+        env:
+          SCAN_SCOPE: ${{ github.event.inputs.prowler_scope || 'loantracker-core' }}
+        run: |
+          SCOPE_ARGS=""
+          if [ "$SCAN_SCOPE" = "loantracker-core" ]; then
+            SCOPE_ARGS="--services iam ec2 vpc s3 cloudtrail cloudwatch"
+          fi
+
+          set +e
+          docker run --rm \
+            -e AWS_ACCESS_KEY_ID \
+            -e AWS_SECRET_ACCESS_KEY \
+            -e AWS_SESSION_TOKEN \
+            -e AWS_DEFAULT_REGION="ap-south-1" \
+            -v "$GITHUB_WORKSPACE/reports-ci/prowler:/output:rw" \
+            prowlercloud/prowler@sha256:2c9025d265a2053d1b038d45a861b5565d363114108e8f68c1447c8c770fdb8a aws \
+            --region ap-south-1 \
+            $SCOPE_ARGS \
+            --output-directory /output \
+            --output-modes csv html json-ocsf \
+            | sed -E 's/[0-9]{12}/<redacted-account>/g; s/arn:aws:[^[:space:]]+/<redacted-arn>/g; s/o-[a-z0-9]+/<redacted-org>/g'
+          rc=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
+            echo '{"status":"FAILED","reason":"Prowler container exited unexpectedly."}' > reports-ci/prowler/prowler-status.json
+            echo "::error::Prowler execution failed with exit code $rc"
+            exit "$rc"
+          fi
+
+          python3 - <<'PY'
+          import csv, glob, json
+          from collections import Counter
+          from pathlib import Path
+
+          csvs = sorted(glob.glob("reports-ci/prowler/*.csv"))
+          htmls = sorted(glob.glob("reports-ci/prowler/*.html"))
+          jsons = sorted(glob.glob("reports-ci/prowler/*.ocsf.json"))
+          if not csvs or not htmls or not jsons:
+              Path("reports-ci/prowler/prowler-status.json").write_text(
+                  json.dumps({"status": "FAILED", "reason": "Missing expected CSV, HTML, or OCSF JSON report outputs."}),
+                  encoding="utf-8",
+              )
+              raise SystemExit(1)
+
+          with open(csvs[0], encoding="utf-8-sig") as fh:
+              rows = list(csv.DictReader(fh, delimiter=";"))
+          statuses = Counter(r.get("STATUS", "") for r in rows)
+          sevs = Counter(r.get("SEVERITY", "") for r in rows if r.get("STATUS") == "FAIL")
+          Path("reports-ci/prowler/prowler-status.json").write_text(
+              json.dumps({
+                  "status": "COMPLETED",
+                  "region": "ap-south-1",
+                  "evaluated": len(rows),
+                  "pass": statuses.get("PASS", 0),
+                  "fail": statuses.get("FAIL", 0),
+                  "manual": statuses.get("MANUAL", 0),
+                  "fail_severities": dict(sevs),
+                  "csv_count": len(csvs),
+                  "html_count": len(htmls),
+                  "ocsf_count": len(jsons),
+              }),
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Upload Prowler AWS assessment artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-prowler-reports
+          path: reports-ci/prowler/
+          if-no-files-found: warn
+
   final-security-gate:
     name: Final Security Gate
     needs:
@@ -460,6 +585,7 @@ jobs:
       - final-trivy
       - final-terraform
       - final-checkov
+      - prowler-cloud-security
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -521,11 +647,20 @@ jobs:
           path: reports-ci/final
         continue-on-error: true
 
+      - name: Download Prowler AWS assessment reports
+        uses: actions/download-artifact@v4
+        with:
+          name: final-prowler-reports
+          path: reports-ci/prowler
+        continue-on-error: true
+
       - name: Verify Final-app scan reports and enforce security gate
         run: |
           python scripts/check_results.py \
             --expected ci/expected.json \
             --reports-dir reports-ci/final \
+            --prowler-dir reports-ci/prowler \
+            --prowler-job-result "${{ needs.prowler-cloud-security.result }}" \
             --summary-file "$GITHUB_STEP_SUMMARY"
 
       - name: Enforce upstream scan job success
@@ -537,7 +672,8 @@ jobs:
             "${{ needs.final-zap.result }}" \
             "${{ needs.final-trivy.result }}" \
             "${{ needs.final-terraform.result }}" \
-            "${{ needs.final-checkov.result }}"; do
+            "${{ needs.final-checkov.result }}" \
+            "${{ needs.prowler-cloud-security.result }}"; do
             if [ "$status" != "success" ]; then
               echo "Upstream scan job did not succeed (status=$status)"
               exit 1

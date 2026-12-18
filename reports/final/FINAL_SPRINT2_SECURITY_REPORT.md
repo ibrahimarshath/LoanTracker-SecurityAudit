@@ -158,21 +158,28 @@ Defined in `.github/workflows/security.yml` (`permissions: contents: read`, trig
 
 ```mermaid
 flowchart TD
-    T["Push / PR to main / workflow_dispatch"] --> S["final-semgrep\n(semgrep/semgrep:1.156.0)\np/javascript, nodejs, react, jwt\n+ semgrep-rules/ + semgrep-rules-optional/"]
-    T --> TH["final-trufflehog\n(trufflesecurity/trufflehog:3.100.1)\nBuilt-in + custom-detector.yml\nFinal-app/ only"]
-    T --> Z["final-zap\n(mongo:7 + Final-app + zaproxy:2.17.0)\nzap-baseline.py + baseline.conf"]
-    T --> TV["final-trivy\n(aquasec/trivy:0.77.0)\nImages + FS + /repo config\n(includes Compose, Dockerfiles & k8s/)"]
-    S --> G["final-security-gate\nscripts/check_results.py vs ci/expected.json\nStrict JSON, file counts & 0-finding checks"]
+    T["Push / PR to main / workflow_dispatch"] --> S["final-semgrep\np/javascript, nodejs, react, jwt\n+ semgrep-rules & optional IDOR"]
+    T --> TH["final-trufflehog\ntrufflesecurity/trufflehog:3.100.1\nBuilt-in + custom-detector.yml"]
+    T --> Z["final-zap\nmongo:7 + Final-app + zaproxy:2.17.0"]
+    T --> TV["final-trivy\naquasec/trivy:0.77.0\nImages + FS + Config + SBOMs"]
+    T --> TF["final-terraform\n1.17.3 fmt + offline validate"]
+    T --> CK["final-checkov\nbridgecrew/checkov:3.4.15\nTerraform + Kubernetes"]
+    T --> PR["prowler-cloud-security\nOIDC ap-south-1 + Prowler 5.56.0\nCSV, HTML, OCSF JSON"]
+    S --> G["final-security-gate\nscripts/check_results.py + all 7 jobs\nFails closed if Prowler BLOCKED/SKIPPED"]
     TH --> G
     Z --> G
     TV --> G
-    G -->|All PASS| P["Pipeline PASS + Artifact Upload"]
+    TF --> G
+    CK --> G
+    PR --> G
+    G -->|All 7 PASS| P["Pipeline PASS + Evidence Upload"]
 ```
 
-- **Important Gate Design & Adapted Workflows (`.github/workflows/security.yml` & `cloud-security.yml`):**
-  - `.github/workflows/security.yml` preserves all `5` verified LoanTracker jobs (`final-semgrep`, `final-trufflehog`, `final-zap`, `final-trivy`, `final-security-gate`) and adapts non-EMS Sprint 2 enhancements ([SPRINT2_WORKFLOW_AUDIT.md](./SPRINT2_WORKFLOW_AUDIT.md)): Docker Compose syntax validation (`docker compose config --quiet`), CycloneDX SBOM artifacts (`131` backend / `72` frontend components), `final-terraform` offline validation (`1.17.3`), `final-checkov` (`bridgecrew/checkov:3.4.15` over `terraform/` and `k8s/`), and consolidated `final-security-evidence` upload—without container registry pushing.
-  - `.github/workflows/cloud-security.yml` implements manual `workflow_dispatch` OIDC read-only Prowler (`ap-south-1`, selectable `loantracker-core` vs `full-region` scope, pinned `prowlercloud/prowler@sha256:2c9025d2...` `5.56.0`, CSV/HTML/OCSF artifact upload & sanitized summary), supporting either `secrets.AWS_ROLE_ARN` or `vars.AWS_ROLE_ARN` and failing closed as **BLOCKED** until AWS OIDC federation is configured ([github-oidc-setup.md](../prowler/A5/github-oidc-setup.md)).
-  - `scripts/check_results.py` & `tests/test_check_results.py` (`13` tests passing in `0.668s`) validate Semgrep, TruffleHog, OWASP ZAP, Trivy, and Checkov (`Terraform` `5` cost exceptions + `K8s` `2` local-image rules) with zero bypasses. Remote GitHub Actions **Run #19 (`50239495092`, commit `c7396cf`)** passed **`7/7` jobs `success`** across all code, container, Terraform, Checkov, and gate stages, and GitHub recognizes `.github/workflows/cloud-security.yml` as active (`id=458875040`).
+- **Important Gate Design & Unified Pipeline (`.github/workflows/security.yml` & `cloud-security.yml`):**
+  - `.github/workflows/security.yml` executes all `7` scanners in parallel (`final-semgrep`, `final-trufflehog`, `final-zap`, `final-trivy` + CycloneDX SBOMs, `final-terraform`, `final-checkov`, and **`prowler-cloud-security`** with job-level `id-token: write`) feeding **`final-security-gate`**.
+  - `prowler-cloud-security` authenticates via AWS OIDC (`secrets.AWS_ROLE_ARN || vars.AWS_ROLE_ARN`, region `ap-south-1`), redacts any AWS account IDs/ARNs/Org IDs from workflow logs, runs pinned `prowlercloud/prowler@sha256:2c9025d2...` (`5.56.0`), and uploads HTML/CSV/OCSF reports (`final-prowler-reports`). If `AWS_ROLE_ARN` is absent, it writes `BLOCKED` status and `final-security-gate` explicitly reports **BLOCKED** and fails closed (`exit 1`) rather than marking the pipeline green.
+  - `.github/workflows/cloud-security.yml` is retained strictly on `workflow_dispatch` (no `push`/`pull_request` triggers) as an optional standalone manual cloud-only scan without duplicating CI executions ([SPRINT2_WORKFLOW_AUDIT.md](./SPRINT2_WORKFLOW_AUDIT.md), [github-oidc-setup.md](../prowler/A5/github-oidc-setup.md)).
+  - `scripts/check_results.py` & `tests/test_check_results.py` (`16` tests covering Semgrep, TruffleHog, OWASP ZAP, Trivy, Checkov exceptions, and Prowler `BLOCKED`/`skipped`/`COMPLETED` states) enforce zero bypasses. Prior **Run #20 (`50241172548`, commit `76e0f63`)** passed all `7` non-Prowler jobs; the newly integrated `prowler-cloud-security` job & updated gate await manual push and AWS OIDC `AWS_ROLE_ARN` setup.
 
 ---
 
@@ -270,7 +277,7 @@ python -B -m unittest discover -s tests -v
 - **Checkov:** `terraform/` (`134 PASS / 5 FAIL`); `k8s/` (`178 PASS / 4 FAIL`).
 - **Prowler A5:** `680` checks / `109` evaluated findings fully classified (`55 FAIL`, `49 PASS`, `5 MANUAL`).
 - **Kubernetes (`loantracker`):** Both `backend` & `frontend` **`1/1 Running`**; all `12` live E2E SPA/Health/Auth/CRUD/IDOR checks `PASS`.
-- **GitHub Actions & Local CI Gate:** Remote `Run #19` (`50239495092`, `c7396cf`) **`7/7` jobs `success`**; `.github/workflows/cloud-security.yml` active (`id=458875040`, OIDC setup documented in `github-oidc-setup.md`), `13/13` unit tests pass.
+- **GitHub Actions & Local CI Gate:** Remote `Run #20` (`50241172548`, `76e0f63`) passed `7/7` pre-Prowler jobs; updated `security.yml` now integrates `prowler-cloud-security` (`8` jobs total) with `16` passing CI gate unit tests (`cloud-security.yml` retained for manual-only dispatch).
 
 ---
 

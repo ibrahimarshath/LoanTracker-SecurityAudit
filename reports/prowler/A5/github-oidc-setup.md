@@ -50,6 +50,7 @@ Therefore, until you complete Steps 2–4 below manually in your AWS account and
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
           "token.actions.githubusercontent.com:sub": [
             "repo:ibrahimarshath/LoanTracker-SecurityAudit:ref:refs/heads/main",
+            "repo:ibrahimarshath/LoanTracker-SecurityAudit:pull_request",
             "repo:ibrahimarshath/LoanTracker-SecurityAudit:environment:cloud-security"
           ]
         }
@@ -59,14 +60,14 @@ Therefore, until you complete Steps 2–4 below manually in your AWS account and
 }
 ```
 
-> **Note on `Condition.sub`:** Including both `ref:refs/heads/main` and `environment:cloud-security` ensures OIDC works whether you run `.github/workflows/cloud-security.yml` with the `cloud-security` GitHub environment enabled or directly from `main`.
+> **Note on `Condition.sub`:** Restricting `sub` to `main` pushes/dispatches, `pull_request` events from this repository, and the optional `cloud-security` manual environment covers both [`.github/workflows/security.yml`](../../../.github/workflows/security.yml) (`prowler-cloud-security`) and standalone [`.github/workflows/cloud-security.yml`](../../../.github/workflows/cloud-security.yml) without permitting any external repository.
 
 ---
 
 ## 4. Step C – Configure GitHub Actions `AWS_ROLE_ARN`
 
 1. In GitHub repository `ibrahimarshath/LoanTracker-SecurityAudit`:
-   - Go to **Settings → Secrets and variables → Actions** (or **Settings → Environments → `cloud-security`**).
+   - Go to **Settings → Secrets and variables → Actions** (configure at the **Repository** level so both `security.yml` and `cloud-security.yml` read it automatically).
    - Under **Variables** (or **Secrets**), add:
      - **Name:** `AWS_ROLE_ARN`
      - **Value:** `arn:aws:iam::<YOUR_AWS_ACCOUNT_ID>:role/LoanTrackerGitHubProwlerReadOnlyRole`
@@ -75,6 +76,5 @@ Therefore, until you complete Steps 2–4 below manually in your AWS account and
 
 ## 5. Step D – Trigger the Scan & Download Reports
 
-1. Open **GitHub → Actions → AWS Cloud Security Assessment (LoanTracker A5)**.
-2. Click **Run workflow** (`branch: main`, `aws_region: ap-south-1`, `scan_scope: loantracker-core` or `full-region`).
-3. After completion, review the severity/service table in the **Workflow Run Summary** and download **`prowler-cloud-report`** containing `.csv`, `.html`, and `.ocsf.json` reports.
+- **Unified Main Pipeline (`security.yml`):** Automatically runs `prowler-cloud-security` on `push` to `main`, `pull_request` to `main`, or manual **Actions → MERN DevSecOps Security Pipeline → Run workflow**, uploading **`final-prowler-reports`** (HTML, CSV, OCSF JSON) and feeding **`final-security-gate`**.
+- **Standalone Cloud Scan (`cloud-security.yml`):** Available via **Actions → AWS Cloud Security Assessment (LoanTracker A5) → Run workflow** (`ap-south-1`, `loantracker-core` or `full-region`) without re-running application builds or SAST/DAST containers, uploading **`prowler-cloud-report`**.

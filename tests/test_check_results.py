@@ -283,6 +283,54 @@ class TestCheckResultsFinalOnly(unittest.TestCase):
             self.assertFalse(passed)
             self.assertTrue(any("Checkov Kubernetes: unapproved failed policy ID(s): CKV_K8S_16" in e for e in errors))
 
+    def test_prowler_blocked_oidc_fails_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "final"
+            prowler = Path(tmp) / "prowler"
+            _populate_clean_final_reports(base)
+            _write_json(
+                prowler / "prowler-status.json",
+                {"status": "BLOCKED", "reason": "AWS_ROLE_ARN is not configured"},
+            )
+            passed, summary, errors = check_results.evaluate_all(
+                self.expected_path, base, prowler_dir=prowler, prowler_job_result="failure"
+            )
+            self.assertFalse(passed)
+            self.assertIn("BLOCKED (OIDC unconfigured)", summary)
+            self.assertTrue(any("Prowler AWS Cloud Security Scan: BLOCKED" in e for e in errors))
+
+    def test_prowler_skipped_job_fails_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "final"
+            prowler = Path(tmp) / "prowler"
+            prowler.mkdir(parents=True)
+            _populate_clean_final_reports(base)
+            passed, summary, errors = check_results.evaluate_all(
+                self.expected_path, base, prowler_dir=prowler, prowler_job_result="skipped"
+            )
+            self.assertFalse(passed)
+            self.assertIn("SKIPPED", summary)
+            self.assertTrue(any("did not succeed (job result=skipped" in e for e in errors))
+
+    def test_prowler_complete_reports_pass_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "final"
+            prowler = Path(tmp) / "prowler"
+            _populate_clean_final_reports(base)
+            _write_json(
+                prowler / "prowler-status.json",
+                {"status": "COMPLETED", "evaluated": 109, "pass": 49, "fail": 55, "manual": 5},
+            )
+            (prowler / "report.csv").write_text("STATUS\nPASS\n", encoding="utf-8")
+            (prowler / "report.html").write_text("<html></html>", encoding="utf-8")
+            (prowler / "report.ocsf.json").write_text("[]", encoding="utf-8")
+            passed, summary, _errors = check_results.evaluate_all(
+                self.expected_path, base, prowler_dir=prowler, prowler_job_result="success"
+            )
+            self.assertTrue(passed)
+            self.assertIn("| Prowler AWS Cloud Security |", summary)
+            self.assertIn("Evaluated:109", summary)
+
 
 if __name__ == "__main__":
     unittest.main()

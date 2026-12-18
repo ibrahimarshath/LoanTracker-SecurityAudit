@@ -56,5 +56,5 @@ kubectl port-forward -n loantracker svc/frontend 5174:8080
 - **Trivy K8s Secrets:** `0` secrets across repository manifests and sanitized report artifacts.
 - **Checkov K8s (`bridgecrew/checkov:latest`):** `178` passed, `4` failed (`CKV_K8S_15` `IfNotPresent` & `CKV_K8S_43` local `:v1` tags justified for offline local Docker Desktop builds).
 - **Live Cluster Verification (`reports/kubernetes/kubernetes-assessment.md`):**
-  - `frontend` pod `1/1 Running` (recovered cleanly after CoreDNS cold-boot race; `200 OK` + CSP/security headers over `kubectl port-forward`; CoreDNS -> `backend.loantracker.svc.cluster.local` + `NetworkPolicy` external egress isolation verified).
-  - `backend` pod has `/run/secrets/*` (`0400`) and reaches Atlas TCP `27017`, but awaits current client public IP whitelisting in **MongoDB Atlas → Network Access** (`ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR` / `SSL alert number 80` observed identically across host, Compose, and Kubernetes).
+  - Both `frontend` (`1/1 Running`) and `backend` (`1/1 Running`) are healthy on `docker-desktop` (`MongoDB connected`, `Server running on http://localhost:5001`), with CoreDNS -> `backend.loantracker.svc.cluster.local` + `NetworkPolicy` external egress isolation verified.
+  - All `12` live E2E HTTP/Auth/CRUD/IDOR checks passed through `kubectl port-forward -n loantracker svc/frontend 5174:8080` (`GET / -> 200` + CSP, `/api/health -> 200`, unauth `401`, register `201`, invalid login `401`, valid login `200`, Loan `POST/GET/PUT/DELETE`, cross-user IDOR `404`, `logout -> 200`).

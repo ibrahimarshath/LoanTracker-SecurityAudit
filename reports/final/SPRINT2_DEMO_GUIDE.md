@@ -111,21 +111,14 @@ Verify HTTP **`200`** plus `Content-Security-Policy`, `X-Frame-Options: DENY`, `
 ```powershell
 kubectl logs deployment/backend -n loantracker --tail=20
 kubectl get events -n loantracker --sort-by=.metadata.creationTimestamp | Select-Object -Last 10
-```
-
-- **Current IP Block Prerequisite:** Because MongoDB Atlas enforces an IP Access List (`SSL alert number 80` when the current ISP public IP is unlisted), add your current public IP in **MongoDB Atlas → Security → Network Access**, wait for status **Active**, then run:
-
-```powershell
-kubectl rollout restart deployment/backend -n loantracker
-kubectl rollout status deployment/backend -n loantracker --timeout=90s
 Invoke-RestMethod http://127.0.0.1:5174/api/health
 ```
 
-Expected once Atlas IP is whitelisted: `{"status":"ok"}`. *(Verify zero credentials appear in `kubectl logs`.)*
+Expected: `MongoDB connected` / `Server running on http://localhost:5001` in pod logs and `{"status":"ok"}` (`200`) from `/api/health` with zero exposed secrets. *(If your public ISP IP changes and Atlas returns `SSL alert number 80`, add your current IP in **MongoDB Atlas → Security → Network Access** and run `kubectl rollout restart deployment/backend -n loantracker`.)*
 
 ---
 
-## 8. Demonstrate Loan CRUD (Once Backend Health Returns `200`)
+## 8. Demonstrate Loan CRUD (Live Through Kubernetes)
 
 Verify unauthenticated denial, login (`HttpOnly` cookie), create, read, update, and delete using non-real test data:
 
@@ -190,15 +183,15 @@ Or open the generated HTML dashboard locally in a browser (`reports\prowler\A5\b
 
 ---
 
-## 13. Show GitHub Actions (`A7`)
+## 13. Show GitHub Actions (`A7` & `A5` Workflows)
 
-Inspect [.github/workflows/security.yml](../../.github/workflows/security.yml), [ci/expected.json](../../ci/expected.json), [scripts/check_results.py](../../scripts/check_results.py), and run unit tests:
+Inspect [.github/workflows/security.yml](../../.github/workflows/security.yml), [.github/workflows/cloud-security.yml](../../.github/workflows/cloud-security.yml), [ci/expected.json](../../ci/expected.json), [scripts/check_results.py](../../scripts/check_results.py), and run unit tests:
 
 ```powershell
 python -B -m unittest discover -s tests -v
 ```
 
-Show GitHub Actions **Run #17 (`50123634818`, commit `0eb1ec1`)**: all `5` jobs (`Semgrep`, `TruffleHog`, `OWASP ZAP`, `Trivy`, `Final Security Gate`) completed with `conclusion: success`.
+Show GitHub Actions **Run #17 (`50123634818`, commit `0eb1ec1`)** (`5/5` jobs `success`) plus the newly adapted IaC (`Checkov`, offline `Terraform`, CycloneDX `SBOM`s) and read-only `ap-south-1` OIDC Prowler workflow ([SPRINT2_WORKFLOW_AUDIT.md](./SPRINT2_WORKFLOW_AUDIT.md)).
 
 ---
 

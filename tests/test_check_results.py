@@ -75,6 +75,20 @@ def _trivy_payload(
     }
 
 
+def _checkov_payload(
+    passed_ids: list[str] | None = None,
+    failed_ids: list[str] | None = None,
+) -> dict:
+    return {
+        "check_type": "terraform",
+        "results": {
+            "passed_checks": [{"check_id": cid} for cid in (passed_ids or ["CKV_DEFAULT_1"])],
+            "failed_checks": [{"check_id": cid} for cid in (failed_ids or [])],
+            "skipped_checks": [],
+        },
+    }
+
+
 def _populate_clean_final_reports(base: Path) -> None:
     base.mkdir(parents=True, exist_ok=True)
     for name in ("semgrep-builtin.json", "semgrep-custom.json", "semgrep-optional-idor.json"):
@@ -88,6 +102,20 @@ def _populate_clean_final_reports(base: Path) -> None:
     for name in ("trivy-backend.json", "trivy-frontend.json", "trivy-config.json"):
         _write_json(base / name, _trivy_payload())
     _write_json(base / "trivy-fs.json", _trivy_payload(vulns=[("MEDIUM", "CVE-2026-118764")]))
+    _write_json(
+        base / "checkov-terraform.json",
+        _checkov_payload(
+            passed_ids=["CKV_AWS_8", "CKV_AWS_79"],
+            failed_ids=["CKV_AWS_158", "CKV_AWS_145", "CKV_AWS_144", "CKV_AWS_18", "CKV2_AWS_62"],
+        ),
+    )
+    _write_json(
+        base / "checkov-k8s.json",
+        _checkov_payload(
+            passed_ids=["CKV_K8S_20", "CKV_K8S_22"],
+            failed_ids=["CKV_K8S_15", "CKV_K8S_43"],
+        ),
+    )
 
 
 class TestCheckResultsFinalOnly(unittest.TestCase):
@@ -230,6 +258,30 @@ class TestCheckResultsFinalOnly(unittest.TestCase):
             passed, _summary, errors = check_results.evaluate_all(self.expected_path, base)
             self.assertFalse(passed)
             self.assertTrue(any("Trivy misconfiguration: HIGH failures 1" in e for e in errors))
+
+    def test_checkov_terraform_unexpected_failure_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _populate_clean_final_reports(base)
+            _write_json(
+                base / "checkov-terraform.json",
+                _checkov_payload(failed_ids=["CKV_AWS_158", "CKV_AWS_24"]),
+            )
+            passed, _summary, errors = check_results.evaluate_all(self.expected_path, base)
+            self.assertFalse(passed)
+            self.assertTrue(any("Checkov Terraform: unapproved failed policy ID(s): CKV_AWS_24" in e for e in errors))
+
+    def test_checkov_kubernetes_unexpected_failure_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _populate_clean_final_reports(base)
+            _write_json(
+                base / "checkov-k8s.json",
+                _checkov_payload(failed_ids=["CKV_K8S_15", "CKV_K8S_16"]),
+            )
+            passed, _summary, errors = check_results.evaluate_all(self.expected_path, base)
+            self.assertFalse(passed)
+            self.assertTrue(any("Checkov Kubernetes: unapproved failed policy ID(s): CKV_K8S_16" in e for e in errors))
 
 
 if __name__ == "__main__":

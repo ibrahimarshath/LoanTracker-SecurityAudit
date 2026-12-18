@@ -209,6 +209,38 @@ def parse_trivy_report(path: Path, label: str) -> dict[str, Any]:
     }
 
 
+def parse_checkov_report(path: Path, label: str) -> dict[str, Any]:
+    """Parse a Checkov JSON report (-o json) and return passed/failed/skipped metrics."""
+    data = load_json_file(path, label)
+    blocks = data if isinstance(data, list) else [data]
+    passed = 0
+    skipped = 0
+    failed_ids: list[str] = []
+
+    for block in blocks:
+        if not isinstance(block, dict) or not isinstance(block.get("results"), dict):
+            raise ReportError(f"Invalid Checkov JSON structure in {label} report: {path}")
+        results = block["results"]
+        passed_checks = results.get("passed_checks", [])
+        failed_checks = results.get("failed_checks", [])
+        skipped_checks = results.get("skipped_checks", [])
+        if not isinstance(passed_checks, list) or not isinstance(failed_checks, list):
+            raise ReportError(f"Invalid Checkov check lists in {label} report: {path}")
+        passed += len(passed_checks)
+        skipped += len(skipped_checks) if isinstance(skipped_checks, list) else 0
+        for item in failed_checks:
+            if not isinstance(item, dict) or not item.get("check_id"):
+                raise ReportError(f"Invalid Checkov failed_checks entry in {label} report: {path}")
+            failed_ids.append(str(item["check_id"]))
+
+    return {
+        "passed": passed,
+        "failed": len(failed_ids),
+        "skipped": skipped,
+        "failed_ids": failed_ids,
+    }
+
+
 def _evaluate_semgrep(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if data["scanner_errors"] > 0:
@@ -228,12 +260,42 @@ def _evaluate_semgrep(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> t
     return (len(errors) == 0), errors
 
 
+def _evaluate_checkov(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    min_passed = cfg.get("min_passed", 1)
+    if data["passed"] < min_passed:
+        errors.append(f"Checkov {name}: passed {data['passed']} checks, expected >= {min_passed}")
+
+    allowed = set(cfg.get("allowed_failed_ids", []))
+    unexpected = sorted({cid for cid in data["failed_ids"] if cid not in allowed})
+    if unexpected:
+        errors.append(
+            f"Checkov {name}: unapproved failed policy ID(s): {', '.join(unexpected)}"
+        )
+    return (len(errors) == 0), errors
+
+
 def _evaluate_trufflehog(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
     errors: list[str] = []
     max_count = cfg.get("max_count", 0)
     if data["count"] > max_count:
         errors.append(
             f"TruffleHog {name}: found {data['count']} secret(s), expected <= {max_count}"
+        )
+    return (len(errors) == 0), errors
+
+
+def _evaluate_checkov(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    min_passed = cfg.get("min_passed", 1)
+    if data["passed"] < min_passed:
+        errors.append(f"Checkov {name}: passed {data['passed']} checks, expected >= {min_passed}")
+
+    allowed = set(cfg.get("allowed_failed_ids", []))
+    unexpected = sorted({cid for cid in data["failed_ids"] if cid not in allowed})
+    if unexpected:
+        errors.append(
+            f"Checkov {name}: unapproved failed policy ID(s): {', '.join(unexpected)}"
         )
     return (len(errors) == 0), errors
 
@@ -259,6 +321,21 @@ def _evaluate_zap(data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list
     return (len(errors) == 0), errors
 
 
+def _evaluate_checkov(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    min_passed = cfg.get("min_passed", 1)
+    if data["passed"] < min_passed:
+        errors.append(f"Checkov {name}: passed {data['passed']} checks, expected >= {min_passed}")
+
+    allowed = set(cfg.get("allowed_failed_ids", []))
+    unexpected = sorted({cid for cid in data["failed_ids"] if cid not in allowed})
+    if unexpected:
+        errors.append(
+            f"Checkov {name}: unapproved failed policy ID(s): {', '.join(unexpected)}"
+        )
+    return (len(errors) == 0), errors
+
+
 def _evaluate_trivy_vulns(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
     errors: list[str] = []
     for level, key in [("CRITICAL", "max_critical"), ("HIGH", "max_high")]:
@@ -272,6 +349,21 @@ def _evaluate_trivy_vulns(name: str, data: dict[str, Any], cfg: dict[str, Any]) 
     return (len(errors) == 0), errors
 
 
+def _evaluate_checkov(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    min_passed = cfg.get("min_passed", 1)
+    if data["passed"] < min_passed:
+        errors.append(f"Checkov {name}: passed {data['passed']} checks, expected >= {min_passed}")
+
+    allowed = set(cfg.get("allowed_failed_ids", []))
+    unexpected = sorted({cid for cid in data["failed_ids"] if cid not in allowed})
+    if unexpected:
+        errors.append(
+            f"Checkov {name}: unapproved failed policy ID(s): {', '.join(unexpected)}"
+        )
+    return (len(errors) == 0), errors
+
+
 def _evaluate_trivy_misconfig(data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
     errors: list[str] = []
     for level, key in [("CRITICAL", "max_critical"), ("HIGH", "max_high")]:
@@ -281,6 +373,21 @@ def _evaluate_trivy_misconfig(data: dict[str, Any], cfg: dict[str, Any]) -> tupl
             errors.append(
                 f"Trivy misconfiguration: {level} failures {actual} exceed policy limit {limit}"
             )
+    return (len(errors) == 0), errors
+
+
+def _evaluate_checkov(name: str, data: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    min_passed = cfg.get("min_passed", 1)
+    if data["passed"] < min_passed:
+        errors.append(f"Checkov {name}: passed {data['passed']} checks, expected >= {min_passed}")
+
+    allowed = set(cfg.get("allowed_failed_ids", []))
+    unexpected = sorted({cid for cid in data["failed_ids"] if cid not in allowed})
+    if unexpected:
+        errors.append(
+            f"Checkov {name}: unapproved failed policy ID(s): {', '.join(unexpected)}"
+        )
     return (len(errors) == 0), errors
 
 
@@ -396,6 +503,24 @@ def evaluate_all(expected_path: Path, reports_dir: Path) -> tuple[bool, str, lis
             "PASS" if ok else "FAIL",
         ))
         all_errors.extend(errs)
+
+    # 8. Checkov (Terraform & Kubernetes IaC)
+    checkov_cfg = expected.get("checkov", {})
+    if checkov_cfg:
+        for report_name, label, cfg_key, display in [
+            ("checkov-terraform.json", "Final-app Checkov Terraform", "terraform", "Checkov Terraform"),
+            ("checkov-k8s.json", "Final-app Checkov Kubernetes", "kubernetes", "Checkov Kubernetes"),
+        ]:
+            parsed = parse_checkov_report(reports_dir / report_name, label)
+            ok, errs = _evaluate_checkov(display, parsed, checkov_cfg[cfg_key])
+            allowed_count = len(checkov_cfg[cfg_key].get("allowed_failed_ids", []))
+            rows.append((
+                display,
+                f"<= {allowed_count} documented exception(s)",
+                f"Pass:{parsed['passed']} Fail:{parsed['failed']} Skip:{parsed['skipped']}",
+                "PASS" if ok else "FAIL",
+            ))
+            all_errors.extend(errs)
 
     passed = len(all_errors) == 0
     lines = [

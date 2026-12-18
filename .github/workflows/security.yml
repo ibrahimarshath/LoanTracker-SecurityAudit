@@ -246,6 +246,9 @@ jobs:
           restore-keys: |
             trivy-db-0.77.0-
 
+      - name: Validate Docker Compose configuration
+        run: docker compose -f compose.yaml config --quiet
+
       - name: Build Final-app backend and frontend images
         run: |
           docker build -t loan-tracker-backend:v1 Final-app/backend
@@ -358,6 +361,96 @@ jobs:
           path: reports-ci/final/trivy-*.json
           if-no-files-found: error
 
+      - name: Generate CycloneDX SBOMs for Final-app images
+        run: |
+          TRIVY="aquasec/trivy:0.77.0"
+          CACHE_DIR="${{ runner.temp }}/trivy-cache"
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$GITHUB_WORKSPACE:/repo:rw" \
+            "$TRIVY" image --format cyclonedx --skip-db-update \
+            --output /repo/reports-ci/final/sbom-backend.cdx.json \
+            loan-tracker-backend:v1
+          docker run --rm \
+            -v "$CACHE_DIR:/root/.cache/" \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$GITHUB_WORKSPACE:/repo:rw" \
+            "$TRIVY" image --format cyclonedx --skip-db-update \
+            --output /repo/reports-ci/final/sbom-frontend.cdx.json \
+            loan-tracker-frontend:v1
+
+      - name: Upload CycloneDX SBOM artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-sbom-reports
+          path: reports-ci/final/sbom-*.cdx.json
+          if-no-files-found: error
+
+  final-terraform:
+    name: Terraform Format & Validate (Offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Check formatting and offline validation (no AWS changes)
+        run: |
+          mkdir -p reports-ci/final
+          terraform -chdir=terraform fmt -check -recursive
+          terraform -chdir=terraform init -backend=false -input=false
+          terraform -chdir=terraform validate -json > reports-ci/final/terraform-validate.json
+
+      - name: Upload Terraform validation artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-terraform-reports
+          path: reports-ci/final/terraform-validate.json
+          if-no-files-found: error
+
+  final-checkov:
+    name: Checkov IaC Scan (Terraform & Kubernetes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Checkov on Terraform and Kubernetes manifests
+        run: |
+          mkdir -p reports-ci/final/tf reports-ci/final/k8s
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/terraform:/tf:ro" \
+            -v "$GITHUB_WORKSPACE/reports-ci/final/tf:/reports:rw" \
+            bridgecrew/checkov:3.4.15 \
+            -d /tf --framework terraform --soft-fail -o json --output-file-path /reports >/dev/null
+          cp reports-ci/final/tf/results_json.json reports-ci/final/checkov-terraform.json
+
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/k8s:/k8s:ro" \
+            -v "$GITHUB_WORKSPACE/reports-ci/final/k8s:/reports:rw" \
+            bridgecrew/checkov:3.4.15 \
+            -d /k8s --framework kubernetes --skip-path /k8s/secrets.yaml --soft-fail -o json --output-file-path /reports >/dev/null
+          cp reports-ci/final/k8s/results_json.json reports-ci/final/checkov-k8s.json
+          rm -rf reports-ci/final/tf reports-ci/final/k8s
+
+      - name: Upload Checkov IaC reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-checkov-reports
+          path: reports-ci/final/checkov-*.json
+          if-no-files-found: error
+
   final-security-gate:
     name: Final Security Gate
     needs:
@@ -365,6 +458,8 @@ jobs:
       - final-trufflehog
       - final-zap
       - final-trivy
+      - final-terraform
+      - final-checkov
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -405,6 +500,27 @@ jobs:
           path: reports-ci/final
         continue-on-error: true
 
+      - name: Download CycloneDX SBOM artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: final-sbom-reports
+          path: reports-ci/final
+        continue-on-error: true
+
+      - name: Download Terraform validation artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: final-terraform-reports
+          path: reports-ci/final
+        continue-on-error: true
+
+      - name: Download Checkov IaC reports
+        uses: actions/download-artifact@v4
+        with:
+          name: final-checkov-reports
+          path: reports-ci/final
+        continue-on-error: true
+
       - name: Verify Final-app scan reports and enforce security gate
         run: |
           python scripts/check_results.py \
@@ -419,9 +535,19 @@ jobs:
             "${{ needs.final-semgrep.result }}" \
             "${{ needs.final-trufflehog.result }}" \
             "${{ needs.final-zap.result }}" \
-            "${{ needs.final-trivy.result }}"; do
+            "${{ needs.final-trivy.result }}" \
+            "${{ needs.final-terraform.result }}" \
+            "${{ needs.final-checkov.result }}"; do
             if [ "$status" != "success" ]; then
               echo "Upstream scan job did not succeed (status=$status)"
               exit 1
             fi
           done
+
+      - name: Upload consolidated Final-app security evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-security-evidence
+          path: reports-ci/final/
+          if-no-files-found: warn
